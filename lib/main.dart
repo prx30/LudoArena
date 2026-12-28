@@ -220,8 +220,21 @@ class _Board extends StatelessWidget {
     Offset(8,14),Offset(8,13),Offset(8,12),Offset(8,11),Offset(8,10),Offset(8,9),Offset(9,8),Offset(10,8),Offset(11,8),Offset(12,8),Offset(13,8),Offset(14,8),
     Offset(14,7),Offset(14,6),Offset(13,6),Offset(12,6),Offset(11,6),Offset(10,6),Offset(9,6),Offset(8,5),Offset(8,4),Offset(8,3),Offset(8,2),Offset(8,1),Offset(8,0),Offset(7,0),Offset(6,0)
   ];
-  static const homes = [Offset(1.5,1.5), Offset(10.5,1.5), Offset(10.5,10.5), Offset(1.5,10.5)];
-  Offset _position(int player, int p) => p < 0 ? homes[player] : track[(p + [0,13,26,39][player]) % 52];
+  static const homes = [Offset(2.5,2.5), Offset(11.5,2.5), Offset(11.5,11.5), Offset(2.5,11.5)];
+  static const lanes = [
+    [Offset(1,7),Offset(2,7),Offset(3,7),Offset(4,7),Offset(5,7)],
+    [Offset(7,1),Offset(7,2),Offset(7,3),Offset(7,4),Offset(7,5)],
+    [Offset(13,7),Offset(12,7),Offset(11,7),Offset(10,7),Offset(9,7)],
+    [Offset(7,13),Offset(7,12),Offset(7,11),Offset(7,10),Offset(7,9)],
+  ];
+  Offset _position(int player, int token, int p) {
+    if (p < 0) {
+      final base = homes[player];
+      return Offset(base.dx + (token.isEven ? -.55 : .55), base.dy + (token < 2 ? -.55 : .55));
+    }
+    if (p >= 52 && p <= 56) return lanes[player][p - 52];
+    return track[(p + [0,13,26,39][player]) % 52];
+  }
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final size = min(constraints.maxWidth, constraints.maxHeight), cell = size / 15;
@@ -231,8 +244,8 @@ class _Board extends StatelessWidget {
         for (var token=0; token<4; token++)
           if (progress[player][token] < 57)
             Builder(builder: (context) {
-              final pos = _position(player, progress[player][token]);
-              final canTap = rolled && player == turn && (progress[player][token] >= 0 || dice == 6);
+              final pos = _position(player, token, progress[player][token]);
+              final canTap = rolled && player == turn && progress[player][token] < 57 && (progress[player][token] >= 0 || dice == 6);
               return Positioned(left: (pos.dx + .12) * cell, top: (pos.dy + .12) * cell, width: cell*.76, height: cell*.76, child: GestureDetector(onTap: canTap ? () => onTokenTap(token) : null, child: Container(decoration: BoxDecoration(color: colors[player], shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .2), blurRadius: 3, offset: const Offset(0,2))]), child: Center(child: Text('${token+1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10))))));
             }),
       Positioned(left: size*.38, top: size*.38, width: size*.24, height: size*.24, child: Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE8E4F0), width: 2)), child: const Center(child: Icon(Icons.stars_rounded, color: Color(0xFF6757D9), size: 30)))),
