@@ -1,0 +1,187 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+
+void main() => runApp(const LudoArenaApp());
+
+const colors = [Color(0xFFE94B5B), Color(0xFF20A879), Color(0xFFFFB52E), Color(0xFF477DE8)];
+const names = ['Coral', 'Jade', 'Sun', 'Sky'];
+
+class LudoArenaApp extends StatelessWidget {
+  const LudoArenaApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'LudoArena',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6757D9)), useMaterial3: true, scaffoldBackgroundColor: const Color(0xFFF6F5FB)),
+    home: const HomeScreen(),
+  );
+}
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        Container(height: 112, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF6757D9), Color(0xFF9A69E8)]), borderRadius: BorderRadius.circular(30)), child: const Center(child: Icon(Icons.casino_rounded, color: Colors.white, size: 64))),
+        const SizedBox(height: 24),
+        const Text('LudoArena', textAlign: TextAlign.center, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1)),
+        const SizedBox(height: 8),
+        Text('Roll the dice. Make your move. Own the board.', textAlign: TextAlign.center, style: TextStyle(color: Colors.blueGrey.shade600, fontSize: 15)),
+        const SizedBox(height: 34),
+        _ModeCard(icon: Icons.smart_toy_rounded, title: 'Play vs Computer', subtitle: 'A quick match against 3 computer players', color: const Color(0xFF6757D9), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GameScreen()))),
+        const SizedBox(height: 14),
+        _ModeCard(icon: Icons.people_alt_rounded, title: 'Local Pass & Play', subtitle: 'Take turns on one device with friends', color: const Color(0xFF20A879), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GameScreen()))),
+        const SizedBox(height: 24),
+        const Text('ONLINE MULTIPLAYER', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Colors.blueGrey, fontSize: 11)),
+        const SizedBox(height: 8),
+        Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: const Row(children: [Icon(Icons.cloud_queue_rounded, color: Color(0xFF8B82A8)), SizedBox(width: 12), Expanded(child: Text('Online rooms and matchmaking are planned for a later release.', style: TextStyle(color: Color(0xFF686477), height: 1.35)))])),
+        const SizedBox(height: 24),
+        Text('Original game • No cash stakes or cash prizes', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.blueGrey.shade400)),
+      ],
+    )))),
+  );
+}
+
+class _ModeCard extends StatelessWidget {
+  const _ModeCard({required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
+  final IconData icon; final String title; final String subtitle; final Color color; final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(color: Colors.white, borderRadius: BorderRadius.circular(22), child: InkWell(borderRadius: BorderRadius.circular(22), onTap: onTap, child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
+    Container(width: 54, height: 54, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(17)), child: Icon(icon, color: color, size: 28)),
+    const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)), const SizedBox(height: 4), Text(subtitle, style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 12))])),
+    const Icon(Icons.chevron_right_rounded, color: Colors.blueGrey),
+  ]))));
+}
+
+class GameScreen extends StatefulWidget {
+  const GameScreen({super.key});
+  @override
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen> {
+  final Random random = Random();
+  final List<List<int>> progress = List.generate(4, (_) => List.filled(4, -1));
+  int turn = 0, dice = 0;
+  bool rolled = false;
+  String message = 'Red starts. Roll a six to leave your base.';
+  bool get hasMove => progress[turn].any((p) => p < 57 && (p >= 0 || dice == 6));
+
+  void rollDice() {
+    if (rolled) return;
+    setState(() { dice = random.nextInt(6) + 1; rolled = true; message = '${names[turn]} rolled a $dice. Select a token.'; });
+    if (!hasMove) Future.delayed(const Duration(milliseconds: 900), () { if (!mounted) return; setState(() { _nextTurn(); message = 'No valid move. ${names[turn]} plays next.'; }); });
+    else if (turn != 0) Future.delayed(const Duration(milliseconds: 700), _computerMove);
+  }
+  void _computerMove() {
+    if (!mounted || !rolled || turn == 0) return;
+    final choices = List.generate(4, (i) => i).where((i) => progress[turn][i] < 57 && (progress[turn][i] >= 0 || dice == 6)).toList();
+    if (choices.isEmpty) { setState(_nextTurn); return; }
+    _move(choices[random.nextInt(choices.length)]);
+  }
+  void _move(int token) {
+    if (!rolled) return;
+    final current = progress[turn][token];
+    if (current < 0 && dice != 6) return;
+    final next = current < 0 ? 0 : current + dice;
+    if (next > 57) { setState(() { message = 'You need an exact roll to reach home.'; _nextTurn(keepMessage: true); }); return; }
+    setState(() {
+      progress[turn][token] = next;
+      message = next == 57 ? '${names[turn]} token reached home!' : '${names[turn]} moved a token.';
+      _nextTurn(keepMessage: true);
+    });
+  }
+  void _nextTurn({bool keepMessage = false}) {
+    turn = (turn + 1) % 4; dice = 0; rolled = false;
+    if (!keepMessage) message = '${names[turn]}\'s turn.';
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('LudoArena', style: TextStyle(fontWeight: FontWeight.w900)), centerTitle: true, backgroundColor: const Color(0xFFF6F5FB)),
+    body: SafeArea(child: Column(children: [
+      const SizedBox(height: 8),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(4, (i) => _PlayerPill(name: names[i], color: colors[i], active: turn == i, score: progress[i].where((p) => p == 57).length)))),
+      const SizedBox(height: 14),
+      Expanded(child: Center(child: Padding(padding: const EdgeInsets.all(12), child: AspectRatio(aspectRatio: 1, child: _Board(progress: progress, turn: turn, dice: dice, rolled: rolled, onTokenTap: _move))))),
+      Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: Column(children: [
+        Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+        const SizedBox(height: 12),
+        Row(children: [
+          GestureDetector(onTap: rollDice, child: Container(width: 68, height: 68, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 14, offset: const Offset(0, 5))]), child: Center(child: dice == 0 ? const Icon(Icons.casino_rounded, size: 38, color: Color(0xFF6757D9)) : Text('$dice', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF6757D9)))))),
+          const SizedBox(width: 14),
+          Expanded(child: FilledButton(onPressed: rolled ? null : rollDice, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: const Color(0xFF6757D9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(rolled ? 'Choose a token' : 'ROLL DICE', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))),
+        ]),
+        TextButton(onPressed: () => setState(() { for (final p in progress) { p.fillRange(0, 4, -1); } turn = 0; dice = 0; rolled = false; message = 'New game. Red starts!'; }), child: const Text('Restart game')),
+      ])),
+    ])),
+  );
+}
+
+class _PlayerPill extends StatelessWidget {
+  const _PlayerPill({required this.name, required this.color, required this.active, required this.score});
+  final String name; final Color color; final bool active; final int score;
+  @override
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7), decoration: BoxDecoration(color: active ? color.withValues(alpha: .15) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: active ? color : Colors.transparent, width: 1.5)), child: Row(children: [CircleAvatar(radius: 6, backgroundColor: color), const SizedBox(width: 5), Text('$name  $score/4', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color))]));
+}
+
+class _Board extends StatelessWidget {
+  const _Board({required this.progress, required this.turn, required this.dice, required this.rolled, required this.onTokenTap});
+  final List<List<int>> progress; final int turn, dice; final bool rolled; final ValueChanged<int> onTokenTap;
+  static const List<Offset> track = [
+    Offset(6,1),Offset(6,2),Offset(6,3),Offset(6,4),Offset(6,5),Offset(5,6),Offset(4,6),Offset(3,6),Offset(2,6),Offset(1,6),Offset(0,6),Offset(0,7),Offset(0,8),
+    Offset(1,8),Offset(2,8),Offset(3,8),Offset(4,8),Offset(5,8),Offset(6,9),Offset(6,10),Offset(6,11),Offset(6,12),Offset(6,13),Offset(6,14),Offset(7,14),
+    Offset(8,14),Offset(8,13),Offset(8,12),Offset(8,11),Offset(8,10),Offset(8,9),Offset(9,8),Offset(10,8),Offset(11,8),Offset(12,8),Offset(13,8),Offset(14,8),
+    Offset(14,7),Offset(14,6),Offset(13,6),Offset(12,6),Offset(11,6),Offset(10,6),Offset(9,6),Offset(8,5),Offset(8,4),Offset(8,3),Offset(8,2),Offset(8,1),Offset(8,0),Offset(7,0),Offset(6,0)
+  ];
+  static const homes = [Offset(1.5,1.5), Offset(10.5,1.5), Offset(10.5,10.5), Offset(1.5,10.5)];
+  Offset _position(int player, int p) => p < 0 ? homes[player] : track[(p + [0,13,26,39][player]) % 52];
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final size = min(constraints.maxWidth, constraints.maxHeight), cell = size / 15;
+    return Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 20, offset: const Offset(0, 8))]), child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Stack(children: [
+      CustomPaint(size: Size(size,size), painter: _BoardPainter()),
+      for (var player=0; player<4; player++)
+        for (var token=0; token<4; token++)
+          if (progress[player][token] < 57)
+            Builder(builder: (context) {
+              final pos = _position(player, progress[player][token]);
+              final canTap = rolled && player == turn && (progress[player][token] >= 0 || dice == 6);
+              return Positioned(left: (pos.dx + .12) * cell, top: (pos.dy + .12) * cell, width: cell*.76, height: cell*.76, child: GestureDetector(onTap: canTap ? () => onTokenTap(token) : null, child: Container(decoration: BoxDecoration(color: colors[player], shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .2), blurRadius: 3, offset: const Offset(0,2))]), child: Center(child: Text('${token+1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10))))));
+            }),
+      Positioned(left: size*.38, top: size*.38, width: size*.24, height: size*.24, child: Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE8E4F0), width: 2)), child: const Center(child: Icon(Icons.stars_rounded, color: Color(0xFF6757D9), size: 30)))),
+    ])));
+  });
+}
+
+class _BoardPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.width/15;
+    final paint = Paint()..style = PaintingStyle.fill;
+    final areas = [
+      (Rect.fromLTWH(0,0,c*6,c*6), colors[0]), (Rect.fromLTWH(c*9,0,c*6,c*6), colors[1]),
+      (Rect.fromLTWH(c*9,c*9,c*6,c*6), colors[2]), (Rect.fromLTWH(0,c*9,c*6,c*6), colors[3]),
+    ];
+    for (final a in areas) { paint.color = a.$2.withValues(alpha: .18); canvas.drawRect(a.$1,paint); }
+    paint.color = const Color(0xFFF0EEF5);
+    for (final p in _Board.track) { canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(p.dx*c+.7,p.dy*c+.7,c-1.4,c-1.4),const Radius.circular(3)),paint); }
+    for (var i=0;i<4;i++) {
+      paint.color = colors[i].withValues(alpha: .12);
+      final r = i==0 ? Rect.fromLTWH(c*1,c*1,c*4,c*4) : i==1 ? Rect.fromLTWH(c*10,c*1,c*4,c*4) : i==2 ? Rect.fromLTWH(c*10,c*10,c*4,c*4) : Rect.fromLTWH(c*1,c*10,c*4,c*4);
+      canvas.drawRRect(RRect.fromRectAndRadius(r,const Radius.circular(10)),paint);
+      paint.color = colors[i];
+      for (var j=0;j<4;j++) {
+        final x = (i==0||i==3 ? 2.0 : 11.0) + (j%2)*2.0;
+        final y = (i==0||i==1 ? 2.0 : 11.0) + (j~/2)*2.0;
+        canvas.drawCircle(Offset((x+.5)*c,(y+.5)*c),c*.25,paint);
+      }
+    }
+    paint.color = const Color(0xFFDAD6E4); paint.style = PaintingStyle.stroke; paint.strokeWidth = 1;
+    for (var i=0;i<=15;i++) { canvas.drawLine(Offset(i*c,0),Offset(i*c,size.height),paint); canvas.drawLine(Offset(0,i*c),Offset(size.width,i*c),paint); }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
