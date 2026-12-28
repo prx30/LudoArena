@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'game/ludo_engine.dart';
+import 'screens/arena_pages.dart';
 
 void main() => runApp(const LudoArenaApp());
 
@@ -20,29 +21,86 @@ class LudoArenaApp extends StatelessWidget {
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  void _open(BuildContext context, Widget page) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 24),
-        Container(height: 112, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF6757D9), Color(0xFF9A69E8)]), borderRadius: BorderRadius.circular(30)), child: const Center(child: Icon(Icons.casino_rounded, color: Colors.white, size: 64))),
-        const SizedBox(height: 24),
-        const Text('LudoArena', textAlign: TextAlign.center, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1)),
+    body: SafeArea(child: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('LUDOARENA', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2, color: Color(0xFF6757D9))),
+          IconButton(onPressed: () => _open(context, const SettingsScreen()), icon: const Icon(Icons.settings_rounded, color: Color(0xFF77738B))),
+        ]),
         const SizedBox(height: 8),
-        Text('Roll the dice. Make your move. Own the board.', textAlign: TextAlign.center, style: TextStyle(color: Colors.blueGrey.shade600, fontSize: 15)),
-        const SizedBox(height: 34),
-        _ModeCard(icon: Icons.smart_toy_rounded, title: 'Play vs Computer', subtitle: 'A quick match against 3 computer players', color: const Color(0xFF6757D9), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GameScreen()))),
-        const SizedBox(height: 14),
-        _ModeCard(icon: Icons.people_alt_rounded, title: 'Local Pass & Play', subtitle: 'Take turns on one device with friends', color: const Color(0xFF20A879), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GameScreen()))),
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5142C4), Color(0xFF9A69E8)]),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [BoxShadow(color: const Color(0xFF6757D9).withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 10))],
+          ),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+              Text('READY, PLAYER?', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+              SizedBox(height: 8),
+              Text('Roll into\\nyour next win.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.08, fontWeight: FontWeight.w900)),
+              SizedBox(height: 10),
+              Text('A fresh board. A little luck. A lot of fun.', style: TextStyle(color: Colors.white, fontSize: 11, height: 1.35)),
+            ])),
+            const SizedBox(width: 8),
+            const Icon(Icons.casino_rounded, color: Colors.white, size: 78),
+          ]),
+        ),
         const SizedBox(height: 24),
-        const Text('ONLINE MULTIPLAYER', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Colors.blueGrey, fontSize: 11)),
-        const SizedBox(height: 8),
-        Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: const Row(children: [Icon(Icons.cloud_queue_rounded, color: Color(0xFF8B82A8)), SizedBox(width: 12), Expanded(child: Text('Online rooms and matchmaking are planned for a later release.', style: TextStyle(color: Color(0xFF686477), height: 1.35)))])),
-        const SizedBox(height: 24),
-        Text('Original game • No cash stakes or cash prizes', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.blueGrey.shade400)),
-      ],
-    )))),
+        const Text('CHOOSE YOUR GAME', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1, color: Color(0xFF77738B), fontSize: 11)),
+        const SizedBox(height: 10),
+        _ModeCard(icon: Icons.smart_toy_rounded, title: 'Play vs Computer', subtitle: 'Challenge three computer opponents', color: const Color(0xFF6757D9), onTap: () => _open(context, const GameScreen())),
+        const SizedBox(height: 11),
+        _ModeCard(icon: Icons.people_alt_rounded, title: 'Local Pass & Play', subtitle: 'Play together on one device • setup in progress', color: const Color(0xFF20A879), onTap: () => _open(context, const SocialLobbyScreen())),
+        const SizedBox(height: 11),
+        _ModeCard(icon: Icons.public_rounded, title: 'Online & Friends', subtitle: 'Private rooms and matchmaking • coming soon', color: const Color(0xFF477DE8), onTap: () => _open(context, const SocialLobbyScreen())),
+        const SizedBox(height: 22),
+        const Text('YOUR ARENA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1, color: Color(0xFF77738B), fontSize: 11)),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _QuickTile(icon: Icons.person_rounded, title: 'Profile', onTap: () => _open(context, const ProfileScreen()))),
+          const SizedBox(width: 10),
+          Expanded(child: _QuickTile(icon: Icons.card_giftcard_rounded, title: 'Rewards', onTap: () => _open(context, const RewardsScreen()))),
+          const SizedBox(width: 10),
+          Expanded(child: _QuickTile(icon: Icons.tune_rounded, title: 'Settings', onTap: () => _open(context, const SettingsScreen()))),
+        ]),
+        const SizedBox(height: 20),
+        Text('Original casual game • No cash stakes or cash prizes', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.blueGrey.shade400)),
+      ]),
+    ))),
+  );
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({required this.icon, required this.title, required this.onTap});
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(17),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(17),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 5),
+        child: Column(children: [
+          Icon(icon, color: const Color(0xFF6757D9), size: 23),
+          const SizedBox(height: 7),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+        ]),
+      ),
+    ),
   );
 }
 
