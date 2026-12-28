@@ -91,7 +91,7 @@ class _GameScreenState extends State<GameScreen> {
     setState(() {
       dice = value;
       rolled = true;
-      message = '\${names[game.currentPlayer]} rolled a $value.';
+      message = '${names[game.currentPlayer]} rolled a $value.';
     });
     if (legal.isEmpty) {
       Future.delayed(const Duration(milliseconds: 800), () {
@@ -100,7 +100,7 @@ class _GameScreenState extends State<GameScreen> {
           game.passTurn(value);
           dice = 0;
           rolled = false;
-          message = 'No valid move. \${names[game.currentPlayer]} plays next.';
+          message = 'No valid move. ${names[game.currentPlayer]} plays next.';
         });
         _scheduleComputer();
       });
@@ -148,15 +148,15 @@ class _GameScreenState extends State<GameScreen> {
       dice = 0;
       rolled = false;
       if (result.winner != null) {
-        message = '\${names[result.winner!]} wins the game!';
+        message = '${names[result.winner!]} wins the game!';
       } else if (result.captured) {
-        message = '\${names[result.player]} captured an opponent! Roll again.';
+        message = '${names[result.player]} captured an opponent! Roll again.';
       } else if (result.reachedHome) {
         message = 'A token reached home! Roll again.';
       } else if (result.extraTurn) {
-        message = result.player == 0 ? 'You rolled a six. Your turn again!' : '\${names[result.player]} rolled a six. Again!';
+        message = result.player == 0 ? 'You rolled a six. Your turn again!' : '${names[result.player]} rolled a six. Again!';
       } else {
-        message = '\${names[game.currentPlayer]}\\'s turn.';
+        message = '${names[game.currentPlayer]}\'s turn.';
       }
     });
     _scheduleComputer();
