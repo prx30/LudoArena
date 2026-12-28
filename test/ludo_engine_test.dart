@@ -42,6 +42,7 @@ void main() {
         [8, -1, -1, -1], [-1, -1, -1, -1],
         [-1, -1, -1, -1], [-1, -1, -1, -1],
       ], currentPlayer: 1);
+      game.tokens[1][0] = 46;
       final result = game.move(0, 1);
       expect(result.captured, isFalse);
       expect(game.tokens[0][0], 8);
@@ -49,7 +50,7 @@ void main() {
 
     test('landing on an unsafe opponent square captures it', () {
       final game = LudoEngine(tokens: [
-        [5, -1, -1, -1], [44, -1, -1, -1],
+        [5, -1, -1, -1], [45, -1, -1, -1],
         [-1, -1, -1, -1], [-1, -1, -1, -1],
       ], currentPlayer: 0);
       final result = game.move(0, 1);
