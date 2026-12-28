@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'game/ludo_engine.dart';
 
 void main() => runApp(const LudoArenaApp());
 
@@ -64,57 +65,140 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   final Random random = Random();
-  final List<List<int>> progress = List.generate(4, (_) => List.filled(4, -1));
-  int turn = 0, dice = 0;
+  late LudoEngine game;
+  int dice = 0;
   bool rolled = false;
+  bool computerBusy = false;
   String message = 'Red starts. Roll a six to leave your base.';
-  bool get hasMove => progress[turn].any((p) => p < 57 && (p >= 0 || dice == 6));
+
+  @override
+  void initState() {
+    super.initState();
+    game = LudoEngine();
+  }
+
+  bool get humanTurn => game.currentPlayer == 0;
 
   void rollDice() {
-    if (rolled) return;
-    setState(() { dice = random.nextInt(6) + 1; rolled = true; message = '${names[turn]} rolled a $dice. Select a token.'; });
-    if (!hasMove) Future.delayed(const Duration(milliseconds: 900), () { if (!mounted) return; setState(() { _nextTurn(); message = 'No valid move. ${names[turn]} plays next.'; }); });
-    else if (turn != 0) Future.delayed(const Duration(milliseconds: 700), _computerMove);
+    if (rolled || computerBusy || game.isFinished || !humanTurn) return;
+    _rollCurrentPlayer();
   }
-  void _computerMove() {
-    if (!mounted || !rolled || turn == 0) return;
-    final choices = List.generate(4, (i) => i).where((i) => progress[turn][i] < 57 && (progress[turn][i] >= 0 || dice == 6)).toList();
-    if (choices.isEmpty) { setState(_nextTurn); return; }
-    _move(choices[random.nextInt(choices.length)]);
-  }
-  void _move(int token) {
-    if (!rolled) return;
-    final current = progress[turn][token];
-    if (current < 0 && dice != 6) return;
-    final next = current < 0 ? 0 : current + dice;
-    if (next > 57) { setState(() { message = 'You need an exact roll to reach home.'; _nextTurn(keepMessage: true); }); return; }
+
+  void _rollCurrentPlayer() {
+    if (!mounted || game.isFinished) return;
+    final value = random.nextInt(6) + 1;
+    final legal = game.legalTokens(value);
     setState(() {
-      progress[turn][token] = next;
-      message = next == 57 ? '${names[turn]} token reached home!' : '${names[turn]} moved a token.';
-      _nextTurn(keepMessage: true);
+      dice = value;
+      rolled = true;
+      message = '\${names[game.currentPlayer]} rolled a $value.';
+    });
+    if (legal.isEmpty) {
+      Future.delayed(const Duration(milliseconds: 800), () {
+        if (!mounted || game.isFinished) return;
+        setState(() {
+          game.passTurn(value);
+          dice = 0;
+          rolled = false;
+          message = 'No valid move. \${names[game.currentPlayer]} plays next.';
+        });
+        _scheduleComputer();
+      });
+    } else if (!humanTurn) {
+      Future.delayed(const Duration(milliseconds: 650), _computerMove);
+    } else {
+      setState(() => message = 'You rolled a $value. Select a token to move.');
+    }
+  }
+
+  void _computerMove() {
+    if (!mounted || !rolled || humanTurn || game.isFinished) return;
+    final legal = game.legalTokens(dice);
+    if (legal.isEmpty) return;
+    var choice = legal.first;
+    var best = -999;
+    for (final token in legal) {
+      final old = game.tokens[game.currentPlayer][token];
+      final next = old < 0 ? 0 : old + dice;
+      var score = next;
+      if (next == LudoEngine.finished) score += 100;
+      if (next <= 51) {
+        final square = (next + LudoEngine.startOffsets[game.currentPlayer]) % 52;
+        if (!LudoEngine.safeSquares.contains(square)) {
+          for (var p = 0; p < 4; p++) {
+            if (p == game.currentPlayer) continue;
+            for (final opponent in game.tokens[p]) {
+              if (opponent >= 0 && opponent <= 51 &&
+                  (opponent + LudoEngine.startOffsets[p]) % 52 == square) {
+                score += 60;
+              }
+            }
+          }
+        }
+      }
+      if (score > best) { best = score; choice = token; }
+    }
+    _playToken(choice);
+  }
+
+  void _playToken(int token) {
+    if (!rolled || !game.legalTokens(dice).contains(token)) return;
+    final result = game.move(token, dice);
+    setState(() {
+      dice = 0;
+      rolled = false;
+      if (result.winner != null) {
+        message = '\${names[result.winner!]} wins the game!';
+      } else if (result.captured) {
+        message = '\${names[result.player]} captured an opponent! Roll again.';
+      } else if (result.reachedHome) {
+        message = 'A token reached home! Roll again.';
+      } else if (result.extraTurn) {
+        message = result.player == 0 ? 'You rolled a six. Your turn again!' : '\${names[result.player]} rolled a six. Again!';
+      } else {
+        message = '\${names[game.currentPlayer]}\\'s turn.';
+      }
+    });
+    _scheduleComputer();
+  }
+
+  void _scheduleComputer() {
+    if (!mounted || game.isFinished || humanTurn || computerBusy) return;
+    computerBusy = true;
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (!mounted || game.isFinished) return;
+      computerBusy = false;
+      _rollCurrentPlayer();
     });
   }
-  void _nextTurn({bool keepMessage = false}) {
-    turn = (turn + 1) % 4; dice = 0; rolled = false;
-    if (!keepMessage) message = '${names[turn]}\'s turn.';
+
+  void _restart() {
+    setState(() {
+      game = LudoEngine();
+      dice = 0;
+      rolled = false;
+      computerBusy = false;
+      message = 'New game. Red starts!';
+    });
   }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('LudoArena', style: TextStyle(fontWeight: FontWeight.w900)), centerTitle: true, backgroundColor: const Color(0xFFF6F5FB)),
     body: SafeArea(child: Column(children: [
       const SizedBox(height: 8),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(4, (i) => _PlayerPill(name: names[i], color: colors[i], active: turn == i, score: progress[i].where((p) => p == 57).length)))),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(4, (i) => _PlayerPill(name: names[i], color: colors[i], active: game.currentPlayer == i, score: game.tokens[i].where((p) => p == LudoEngine.finished).length)))),
       const SizedBox(height: 14),
-      Expanded(child: Center(child: Padding(padding: const EdgeInsets.all(12), child: AspectRatio(aspectRatio: 1, child: _Board(progress: progress, turn: turn, dice: dice, rolled: rolled, onTokenTap: _move))))),
+      Expanded(child: Center(child: Padding(padding: const EdgeInsets.all(12), child: AspectRatio(aspectRatio: 1, child: _Board(progress: game.tokens, turn: game.currentPlayer, dice: dice, rolled: rolled, onTokenTap: _playToken))))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: Column(children: [
         Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
         const SizedBox(height: 12),
         Row(children: [
-          GestureDetector(onTap: rollDice, child: Container(width: 68, height: 68, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 14, offset: const Offset(0, 5))]), child: Center(child: dice == 0 ? const Icon(Icons.casino_rounded, size: 38, color: Color(0xFF6757D9)) : Text('$dice', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF6757D9)))))),
+          Container(width: 68, height: 68, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 14, offset: const Offset(0, 5))]), child: Center(child: dice == 0 ? const Icon(Icons.casino_rounded, size: 38, color: Color(0xFF6757D9)) : Text('$dice', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF6757D9))))),
           const SizedBox(width: 14),
-          Expanded(child: FilledButton(onPressed: rolled ? null : rollDice, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: const Color(0xFF6757D9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(rolled ? 'Choose a token' : 'ROLL DICE', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))),
+          Expanded(child: FilledButton(onPressed: rolled || computerBusy || !humanTurn || game.isFinished ? null : rollDice, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: const Color(0xFF6757D9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(game.isFinished ? 'GAME OVER' : rolled ? 'CHOOSE A TOKEN' : computerBusy || !humanTurn ? 'COMPUTER THINKING…' : 'ROLL DICE', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))),
         ]),
-        TextButton(onPressed: () => setState(() { for (final p in progress) { p.fillRange(0, 4, -1); } turn = 0; dice = 0; rolled = false; message = 'New game. Red starts!'; }), child: const Text('Restart game')),
+        TextButton(onPressed: _restart, child: const Text('Restart game')),
       ])),
     ])),
   );
