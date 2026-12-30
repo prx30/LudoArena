@@ -28,56 +28,183 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Center(child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('LUDOARENA', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2, color: Color(0xFF6757D9))),
-          IconButton(onPressed: () => _open(context, const SettingsScreen()), icon: const Icon(Icons.settings_rounded, color: Color(0xFF77738B))),
-        ]),
-        const SizedBox(height: 8),
+    backgroundColor: const Color(0xFF08265C),
+    body: Stack(children: [
+      const Positioned.fill(child: CustomPaint(painter: _LobbyBackgroundPainter())),
+      SafeArea(child: Column(children: [
+        Expanded(child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+          child: Column(children: [
+            Row(children: [
+              Container(
+                width: 48, height: 48,
+                decoration: BoxDecoration(color: const Color(0xFF174A91), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFFFFD54A), width: 2)),
+                child: const Icon(Icons.person_rounded, color: Colors.white, size: 30),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+                Text('GUEST PLAYER', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                SizedBox(height: 3),
+                Text('Welcome to your arena', style: TextStyle(color: Color(0xFFB9D7FF), fontSize: 10)),
+              ])),
+              _TopAction(icon: Icons.settings_rounded, onTap: () => _open(context, const SettingsScreen())),
+              const SizedBox(width: 7),
+              const _CurrencyChip(icon: Icons.stars_rounded, amount: '0'),
+            ]),
+            const SizedBox(height: 18),
+            const _ArenaHero(),
+            const SizedBox(height: 20),
+            const Text('PICK YOUR BATTLE', style: TextStyle(color: Color(0xFFFFD54A), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: _LobbyMode(icon: Icons.public_rounded, title: 'ONLINE', subtitle: 'Coming soon', tint: const Color(0xFF21C8EF), onTap: () => _open(context, const SocialLobbyScreen()))),
+              const SizedBox(width: 9),
+              Expanded(child: _LobbyMode(icon: Icons.groups_rounded, title: 'TEAM UP', subtitle: 'Coming soon', tint: const Color(0xFF67E4C0), onTap: () => _open(context, const SocialLobbyScreen()))),
+              const SizedBox(width: 9),
+              Expanded(child: _LobbyMode(icon: Icons.favorite_rounded, title: 'FRIENDS', subtitle: 'Coming soon', tint: const Color(0xFFFF7188), onTap: () => _open(context, const SocialLobbyScreen()))),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: _LobbyMode(icon: Icons.smart_toy_rounded, title: 'COMPUTER', subtitle: 'Play now', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const GameScreen()))),
+              const SizedBox(width: 12),
+              Expanded(child: _LobbyMode(icon: Icons.people_alt_rounded, title: 'PASS & PLAY', subtitle: 'Coming soon', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const SocialLobbyScreen()))),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: _LobbyShortcut(icon: Icons.emoji_events_rounded, title: 'TOURNAMENTS', caption: 'Coming later', onTap: () => _open(context, const RewardsScreen()))),
+              const SizedBox(width: 10),
+              Expanded(child: _LobbyShortcut(icon: Icons.palette_rounded, title: 'THEMES', caption: 'Customise your board', onTap: () => _open(context, const RewardsScreen()))),
+            ]),
+            const SizedBox(height: 14),
+            const Text('Original LudoArena game • No cash stakes or prizes', style: TextStyle(color: Color(0xFF9ABDEB), fontSize: 10)),
+          ]),
+        )),
         Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5142C4), Color(0xFF9A69E8)]),
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [BoxShadow(color: const Color(0xFF6757D9).withValues(alpha: .22), blurRadius: 22, offset: const Offset(0, 10))],
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [Color(0xFF0B3474), Color(0xFF061B46)]),
+            border: Border(top: BorderSide(color: Color(0xFF3F79C2), width: 1)),
           ),
           child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-              Text('READY, PLAYER?', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-              SizedBox(height: 8),
-              Text('Roll into\nyour next win.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.08, fontWeight: FontWeight.w900)),
-              SizedBox(height: 10),
-              Text('A fresh board. A little luck. A lot of fun.', style: TextStyle(color: Colors.white, fontSize: 11, height: 1.35)),
-            ])),
-            const SizedBox(width: 8),
-            const Icon(Icons.casino_rounded, color: Colors.white, size: 78),
+            _BottomItem(icon: Icons.home_rounded, title: 'HOME', active: true, onTap: () {}),
+            _BottomItem(icon: Icons.event_rounded, title: 'EVENTS', onTap: () => _open(context, const RewardsScreen())),
+            _BottomItem(icon: Icons.inventory_2_rounded, title: 'ITEMS', onTap: () => _open(context, const RewardsScreen())),
+            _BottomItem(icon: Icons.person_add_alt_1_rounded, title: 'SOCIAL', onTap: () => _open(context, const SocialLobbyScreen())),
           ]),
         ),
-        const SizedBox(height: 24),
-        const Text('CHOOSE YOUR GAME', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1, color: Color(0xFF77738B), fontSize: 11)),
-        const SizedBox(height: 10),
-        _ModeCard(icon: Icons.smart_toy_rounded, title: 'Play vs Computer', subtitle: 'Challenge three computer opponents', color: const Color(0xFF6757D9), onTap: () => _open(context, const GameScreen())),
-        const SizedBox(height: 11),
-        _ModeCard(icon: Icons.people_alt_rounded, title: 'Local Pass & Play', subtitle: 'Play together on one device • setup in progress', color: const Color(0xFF20A879), onTap: () => _open(context, const SocialLobbyScreen())),
-        const SizedBox(height: 11),
-        _ModeCard(icon: Icons.public_rounded, title: 'Online & Friends', subtitle: 'Private rooms and matchmaking • coming soon', color: const Color(0xFF477DE8), onTap: () => _open(context, const SocialLobbyScreen())),
-        const SizedBox(height: 22),
-        const Text('YOUR ARENA', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1, color: Color(0xFF77738B), fontSize: 11)),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _QuickTile(icon: Icons.person_rounded, title: 'Profile', onTap: () => _open(context, const ProfileScreen()))),
-          const SizedBox(width: 10),
-          Expanded(child: _QuickTile(icon: Icons.card_giftcard_rounded, title: 'Rewards', onTap: () => _open(context, const RewardsScreen()))),
-          const SizedBox(width: 10),
-          Expanded(child: _QuickTile(icon: Icons.tune_rounded, title: 'Settings', onTap: () => _open(context, const SettingsScreen()))),
-        ]),
-        const SizedBox(height: 20),
-        Text('Original casual game • No cash stakes or cash prizes', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.blueGrey.shade400)),
-      ]),
-    ))),
+      ])),
+    ]),
   );
+}
+
+class _LobbyBackgroundPainter extends CustomPainter {
+  const _LobbyBackgroundPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final paint = Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF06183E), Color(0xFF0B438F), Color(0xFF08245A)]).createShader(rect);
+    canvas.drawRect(rect, paint);
+    final glow = Paint()..color = const Color(0xFF2B78D5).withValues(alpha: .20);
+    for (var i = 0; i < 14; i++) {
+      final x = (i * 83.0) % size.width;
+      final y = (i * 137.0) % size.height;
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(.65);
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 46, height: 46), const Radius.circular(9)), glow);
+      canvas.restore();
+    }
+    final grid = Paint()..color = const Color(0xFF78B7FF).withValues(alpha: .07)..style = PaintingStyle.stroke..strokeWidth = 1;
+    for (var x = -size.height; x < size.width + size.height; x += 42) {
+      canvas.drawLine(Offset(x.toDouble(), 0), Offset(x + size.height, size.height), grid);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ArenaHero extends StatelessWidget {
+  const _ArenaHero();
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 206,
+    width: double.infinity,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF155AB1), Color(0xFF073477)]),
+      borderRadius: BorderRadius.circular(25),
+      border: Border.all(color: const Color(0xFFFFD54A), width: 2),
+      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 18, offset: const Offset(0, 8))],
+    ),
+    child: Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _HeroBoardPainter())),
+      const Positioned(left: 17, top: 15, child: Text('LUDO', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 3, shadows: [Shadow(color: Colors.black54, blurRadius: 5, offset: Offset(2, 3))]))),
+      const Positioned(left: 19, top: 51, child: Text('YOUR ARENA. YOUR MOVE.', style: TextStyle(color: Color(0xFFFFDF68), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.5))),
+      Positioned(right: 14, bottom: 12, child: Transform.rotate(angle: -.18, child: Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 7, offset: Offset(2, 4))]), child: const Icon(Icons.casino_rounded, color: Color(0xFF153B78), size: 38)))),
+    ]),
+  );
+}
+
+class _HeroBoardPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final board = Rect.fromCenter(center: Offset(w * .53, h * .62), width: w * .48, height: h * .58);
+    final p = Paint()..style = PaintingStyle.fill;
+    canvas.save();
+    canvas.translate(board.left, board.top);
+    final cellW = board.width / 3, cellH = board.height / 3;
+    final cs = [colors[0], colors[1], colors[3], colors[2]];
+    final positions = [Offset(0,0), Offset(cellW*2,0), Offset(0,cellH*2), Offset(cellW*2,cellH*2)];
+    for (var i=0;i<4;i++) {
+      p.color = cs[i];
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(positions[i].dx,positions[i].dy,cellW,cellH), const Radius.circular(8)),p);
+      p.color = Colors.white;
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(positions[i].dx+cellW*.18,positions[i].dy+cellH*.18,cellW*.64,cellH*.64), const Radius.circular(7)),p);
+      p.color = cs[i];
+      for (var j=0;j<4;j++) {
+        canvas.drawCircle(Offset(positions[i].dx+cellW*(j.isEven?.34:.66),positions[i].dy+cellH*(j<2?.34:.66)),cellW*.07,p);
+      }
+    }
+    p.color = const Color(0xFFEAF4FF);
+    canvas.drawRect(Rect.fromLTWH(cellW,cellH,cellW,cellH),p);
+    p.color = const Color(0xFFDAE8F7);
+    for (var i=0;i<3;i++) {
+      canvas.drawRect(Rect.fromLTWH(cellW + i*cellW/3, board.height*.45, cellW/3, cellH*.1),p);
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _TopAction extends StatelessWidget {
+  const _TopAction({required this.icon, required this.onTap});
+  final IconData icon; final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(onTap:onTap,borderRadius:BorderRadius.circular(13),child:Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFF174A91),borderRadius:BorderRadius.circular(13),border:Border.all(color:const Color(0xFF5B91D0))),child:Icon(icon,color:Colors.white)));
+}
+class _CurrencyChip extends StatelessWidget {
+  const _CurrencyChip({required this.icon,required this.amount});
+  final IconData icon; final String amount;
+  @override
+  Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:9),decoration:BoxDecoration(color:const Color(0xFF061B46),borderRadius:BorderRadius.circular(13),border:Border.all(color:const Color(0xFFFFD54A))),child:Row(children:[Icon(icon,color:const Color(0xFFFFD54A),size:18),const SizedBox(width:5),Text(amount,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900))]));
+}
+class _LobbyMode extends StatelessWidget {
+  const _LobbyMode({required this.icon,required this.title,required this.subtitle,required this.tint,required this.onTap,this.featured=false});
+  final IconData icon; final String title,subtitle; final Color tint; final VoidCallback onTap; final bool featured;
+  @override
+  Widget build(BuildContext context)=>Material(color:Colors.transparent,child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(17),child:Container(height:featured?112:106,padding:const EdgeInsets.fromLTRB(5,10,5,8),decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:featured?[const Color(0xFFFFD84D),const Color(0xFFFF9E00)]:[const Color(0xFF1763B9),const Color(0xFF0A397A)]),borderRadius:BorderRadius.circular(17),border:Border.all(color:const Color(0xFFFFD54A),width:2),boxShadow:const [BoxShadow(color:Colors.black38,blurRadius:5,offset:Offset(0,4))]),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:featured?const Color(0xFF17366A):tint,size:34),const SizedBox(height:6),FittedBox(child:Text(title,style:TextStyle(color:featured?const Color(0xFF102B58):Colors.white,fontSize:12,fontWeight:FontWeight.w900,letterSpacing:.5,shadows:featured?[]:const [Shadow(color:Colors.black54,blurRadius:3,offset:Offset(1,2))]))),const SizedBox(height:3),Text(subtitle,style:TextStyle(color:featured?const Color(0xFF624500):const Color(0xFFB8D8FF),fontSize:9,fontWeight:FontWeight.w700))]))));
+}
+class _LobbyShortcut extends StatelessWidget {
+  const _LobbyShortcut({required this.icon,required this.title,required this.caption,required this.onTap});
+  final IconData icon; final String title,caption; final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context)=>InkWell(onTap:onTap,borderRadius:BorderRadius.circular(15),child:Container(padding:const EdgeInsets.symmetric(vertical:12,horizontal:8),decoration:BoxDecoration(color:const Color(0xFF0C3978).withValues(alpha:.88),borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFF4C83C5))),child:Row(children:[Icon(icon,color:const Color(0xFFFFD54A),size:25),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:10)),Text(caption,style:const TextStyle(color:Color(0xFFB7D7FF),fontSize:9))]))])));
+}
+class _BottomItem extends StatelessWidget {
+  const _BottomItem({required this.icon,required this.title,required this.onTap,this.active=false});
+  final IconData icon; final String title; final VoidCallback onTap; final bool active;
+  @override
+  Widget build(BuildContext context)=>Expanded(child:InkWell(onTap:onTap,child:Container(height:59,decoration:BoxDecoration(color:active?const Color(0xFF1C64B6):Colors.transparent,border:active?const Border(top:BorderSide(color:Color(0xFFFFD54A),width:3)):null),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:active?const Color(0xFFFFD54A):Colors.white,size:23),const SizedBox(height:2),Text(title,style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.4))]))));
 }
 
 class _QuickTile extends StatelessWidget {
