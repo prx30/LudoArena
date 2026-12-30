@@ -10,13 +10,13 @@ test("only a six can leave base", () => {
 });
 
 test("exact roll is required to finish", () => {
-  assert.deepEqual(legalTokensFor([55, 56, 57, -1], 2), [1]);
+  assert.deepEqual(legalTokensFor([56, 55, 57, -1], 2), [1]);
 });
 
 test("a move captures an opponent on an unsafe square", () => {
   const tokens = fresh();
   tokens[0][0] = 4;
-  tokens[1][0] = 0;
+  tokens[1][0] = 44;
   const result = resolveMove(tokens, 0, 0, 1, 2);
   assert.equal(result.captured, true);
   assert.equal(result.tokens[1][0], -1);
@@ -25,10 +25,10 @@ test("a move captures an opponent on an unsafe square", () => {
 test("safe squares protect tokens", () => {
   const tokens = fresh();
   tokens[0][0] = 7;
-  tokens[1][0] = 0;
+  tokens[1][0] = 47;
   const result = resolveMove(tokens, 0, 0, 1, 2);
   assert.equal(result.captured, false);
-  assert.equal(result.tokens[1][0], 0);
+  assert.equal(result.tokens[1][0], 47);
 });
 
 test("six grants another turn and invalid moves are rejected", () => {
