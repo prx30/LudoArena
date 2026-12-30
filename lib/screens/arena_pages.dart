@@ -65,6 +65,8 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
         final data = jsonDecode(message as String) as Map<String, dynamic>;
         if (data['type'] == 'room_state' && mounted) {
           setState(() => _room = Map<String, dynamic>.from(data['room'] as Map));
+        } else if (data['type'] == 'error' && mounted) {
+          setState(() => _error = data['error'] as String? ?? 'Game action failed.');
         }
       } catch (_) {}
     }, onError: (Object error) {
@@ -73,6 +75,14 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
       if (mounted && _room != null) setState(() => _error = 'Disconnected from the room. Reopen the room to reconnect.');
     });
     if (mounted) setState(() {});
+  }
+
+  void _sendAction(String type, [int? token]) {
+    if (_socket == null) return;
+    final payload = <String, dynamic>{'type': type};
+    if (token != null) payload['token'] = token;
+    (_socket as dynamic).add(jsonEncode(payload));
+    setState(() => _error = null);
   }
 
   @override
@@ -134,7 +144,28 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
           );
         })),
         const SizedBox(height: 12),
-        const _InfoNote(text: 'The live room service is connected. Starting and synchronising an actual online Ludo match is the next development step.'),
+        if (_room!['status'] == 'waiting') ...[
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: (_room!['players'] as List).length >= 2 &&
+                      (_room!['players'] as List).any((p) => (p as Map)['id'] == _playerId && p['isHost'] == true)
+                  ? () => _sendAction('start_game')
+                  : null,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('START ONLINE MATCH'),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const _InfoNote(text: 'The room host can start when at least two players have joined.'),
+        ] else if (_room!['match'] is Map) ...[
+          _OnlineMatchControls(
+            match: Map<String, dynamic>.from(_room!['match'] as Map),
+            players: List<Map<String, dynamic>>.from((_room!['players'] as List).map((p) => Map<String, dynamic>.from(p as Map))),
+            playerId: _playerId!,
+            onAction: _sendAction,
+          ),
+        ],
         TextButton.icon(onPressed: () { _subscription?.cancel(); _socket?.close(); setState(() { _room = null; _playerId = null; _error = null; }); }, icon: const Icon(Icons.exit_to_app), label: const Text('Leave room')),
       ],
       if (_error != null) ...[
@@ -145,6 +176,79 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
       const Text('LudoArena online rooms • No cash stakes or prizes', textAlign: TextAlign.center, style: TextStyle(color: arenaMuted, fontSize: 11)),
     ]),
   );
+}
+
+class _OnlineMatchControls extends StatelessWidget {
+  const _OnlineMatchControls({
+    required this.match,
+    required this.players,
+    required this.playerId,
+    required this.onAction,
+  });
+  final Map<String, dynamic> match;
+  final List<Map<String, dynamic>> players;
+  final String playerId;
+  final void Function(String, [int?]) onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = (match['currentPlayer'] as num?)?.toInt() ?? 0;
+    final player = current < players.length ? players[current] : <String, dynamic>{};
+    final myTurn = player['id'] == playerId;
+    final dice = match['dice'] as int?;
+    final legal = List<int>.from(match['legalTokens'] as List? ?? const []);
+    final winner = match['winner'] as int?;
+    final tokens = List<List<dynamic>>.from((match['tokens'] as List).map((row) => List<dynamic>.from(row as List)));
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF2FF),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFBBD4FA)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(winner == null ? 'ONLINE MATCH • TURN ${match['turnNumber']}' : 'MATCH FINISHED',
+          style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .7, color: arenaInk)),
+        const SizedBox(height: 6),
+        Text(winner != null
+            ? '${players[winner]['name']} won the match!'
+            : myTurn ? 'It is your turn, ${player['name']}.' : 'Waiting for ${player['name']} to play.',
+          style: const TextStyle(fontWeight: FontWeight.w700, color: arenaPurple)),
+        const SizedBox(height: 12),
+        Row(children: [
+          const Icon(Icons.casino_rounded, color: arenaPurple, size: 28),
+          const SizedBox(width: 8),
+          Text(dice == null ? 'Dice ready' : 'Dice: $dice',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: arenaInk)),
+        ]),
+        if (winner == null && myTurn && dice == null)
+          SizedBox(width: double.infinity, child: FilledButton(
+            onPressed: () => onAction('roll'),
+            child: const Text('ROLL DICE ON SERVER'),
+          )),
+        if (winner == null && myTurn && dice != null && legal.isEmpty)
+          SizedBox(width: double.infinity, child: FilledButton(
+            onPressed: () => onAction('pass'),
+            child: const Text('NO LEGAL MOVE • PASS TURN'),
+          )),
+        if (winner == null && myTurn && legal.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Text('Choose one of your tokens:', style: TextStyle(fontWeight: FontWeight.w800)),
+          Wrap(spacing: 8, children: legal.map((token) => OutlinedButton(
+            onPressed: () => onAction('move', token),
+            child: Text('TOKEN ${token + 1}'),
+          )).toList()),
+        ],
+        const SizedBox(height: 8),
+        for (var i = 0; i < players.length; i++)
+          Text('${players[i]['name']}: ${tokens[i].where((value) => value == 57).length}/4 home',
+            style: const TextStyle(fontSize: 12, color: arenaMuted)),
+        const SizedBox(height: 4),
+        const Text('Dice rolls and moves are validated by the game server.',
+          style: TextStyle(fontSize: 11, color: arenaMuted)),
+      ]),
+    );
+  }
 }
 
 class ProfileScreen extends StatelessWidget {
