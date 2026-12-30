@@ -3,11 +3,6 @@ import 'package:ludo_arena/main.dart';
 
 void main() {
   testWidgets('LudoArena home screen renders the game modes and navigation', (tester) async {
-    await tester.view.setPhysicalSize(const Size(430, 932));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const LudoArenaApp());
 
     expect(find.text('PICK YOUR BATTLE'), findsOneWidget);
