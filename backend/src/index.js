@@ -145,8 +145,8 @@ export class GameRoom extends DurableObject {
         socket.send(JSON.stringify({ type: "error", error: "Only the room host can start the match." }));
         return;
       }
-      if (this.state.status !== "waiting" || this.state.players.length < 2) {
-        socket.send(JSON.stringify({ type: "error", error: "At least two players are required and the match must not have started." }));
+      if (this.state.status !== "waiting" || this.state.players.filter(player => player.connected).length < 2) {
+        socket.send(JSON.stringify({ type: "error", error: "At least two connected players are required and the match must not have started." }));
         return;
       }
       this.state.status = "playing";
