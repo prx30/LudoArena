@@ -365,7 +365,32 @@ class _GameScreenState extends State<GameScreen> {
         Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
         const SizedBox(height: 12),
         Row(children: [
-          Container(width: 68, height: 68, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 14, offset: const Offset(0, 5))]), child: Center(child: dice == 0 ? const Icon(Icons.casino_rounded, size: 38, color: Color(0xFF6757D9)) : Text('$dice', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF6757D9))))),
+          Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.white, Color(0xFFEDEBFA)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2DFF4)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10), blurRadius: 14, offset: const Offset(0, 5))],
+            ),
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                transitionBuilder: (child, animation) => ScaleTransition(
+                  scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                  child: child,
+                ),
+                child: dice == 0
+                    ? const Icon(Icons.casino_rounded, key: ValueKey('idle-dice'), size: 38, color: Color(0xFF6757D9))
+                    : Text('$dice', key: ValueKey('dice-$dice'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF6757D9))),
+              ),
+            ),
+          ),
           const SizedBox(width: 14),
           Expanded(child: FilledButton(onPressed: rolled || computerBusy || !humanTurn || game.isFinished ? null : rollDice, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: const Color(0xFF6757D9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(game.isFinished ? 'GAME OVER' : rolled ? 'CHOOSE A TOKEN' : computerBusy || !humanTurn ? 'COMPUTER THINKING…' : 'ROLL DICE', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))),
         ]),
@@ -468,7 +493,44 @@ class _Board extends StatelessWidget {
             Builder(builder: (context) {
               final pos = _position(player, token, progress[player][token]);
               final canTap = rolled && player == turn && progress[player][token] < 57 && (progress[player][token] >= 0 || dice == 6);
-              return Positioned(left: (pos.dx + .12) * cell, top: (pos.dy + .12) * cell, width: cell*.76, height: cell*.76, child: GestureDetector(onTap: canTap ? () => onTokenTap(token) : null, child: Container(decoration: BoxDecoration(color: colors[player], shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .2), blurRadius: 3, offset: const Offset(0,2))]), child: Center(child: Text('${token+1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10))))));
+              return AnimatedPositioned(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeInOutCubic,
+                left: (pos.dx + .12) * cell,
+                top: (pos.dy + .12) * cell,
+                width: cell * .76,
+                height: cell * .76,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: canTap ? () => onTokenTap(token) : null,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    decoration: BoxDecoration(
+                      color: colors[player],
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: canTap ? const Color(0xFFFFE36A) : Colors.white,
+                        width: canTap ? 3 : 2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors[player].withValues(alpha: canTap ? .42 : .22),
+                          blurRadius: canTap ? 9 : 4,
+                          spreadRadius: canTap ? 1 : 0,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text('${token + 1}', style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 10,
+                      )),
+                    ),
+                  ),
+                ),
+              );
             }),
       Positioned(left: size*.38, top: size*.38, width: size*.24, height: size*.24, child: Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE8E4F0), width: 2)), child: const Center(child: Icon(Icons.stars_rounded, color: Color(0xFF6757D9), size: 30)))),
     ])));
