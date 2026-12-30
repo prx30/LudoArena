@@ -5,7 +5,7 @@ import 'screens/arena_pages.dart';
 
 void main() => runApp(const LudoArenaApp());
 
-const colors = [Color(0xFFE94B5B), Color(0xFF20A879), Color(0xFFFFB52E), Color(0xFF477DE8)];
+const colors = [Color(0xFFE53945), Color(0xFF159B63), Color(0xFFFFB300), Color(0xFF2878D0)];
 const names = ['Coral', 'Jade', 'Sun', 'Sky'];
 
 class LudoArenaApp extends StatelessWidget {
@@ -47,7 +47,7 @@ class HomeScreen extends StatelessWidget {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
               Text('READY, PLAYER?', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
               SizedBox(height: 8),
-              Text('Roll into\\nyour next win.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.08, fontWeight: FontWeight.w900)),
+              Text('Roll into\nyour next win.', style: TextStyle(color: Colors.white, fontSize: 27, height: 1.08, fontWeight: FontWeight.w900)),
               SizedBox(height: 10),
               Text('A fresh board. A little luck. A lot of fun.', style: TextStyle(color: Colors.white, fontSize: 11, height: 1.35)),
             ])),
@@ -247,7 +247,7 @@ class _GameScreenState extends State<GameScreen> {
       const SizedBox(height: 8),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(4, (i) => _PlayerPill(name: names[i], color: colors[i], active: game.currentPlayer == i, score: game.tokens[i].where((p) => p == LudoEngine.finished).length)))),
       const SizedBox(height: 14),
-      Expanded(child: Center(child: Padding(padding: const EdgeInsets.all(12), child: AspectRatio(aspectRatio: 1, child: _Board(progress: game.tokens, turn: game.currentPlayer, dice: dice, rolled: rolled, onTokenTap: _playToken))))),
+      Expanded(child: Align(alignment: Alignment.topCenter, child: Padding(padding: const EdgeInsets.fromLTRB(5, 4, 5, 8), child: AspectRatio(aspectRatio: 1, child: _Board(progress: game.tokens, turn: game.currentPlayer, dice: dice, rolled: rolled, onTokenTap: _playToken))))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: Column(children: [
         Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
         const SizedBox(height: 12),
@@ -314,29 +314,74 @@ class _Board extends StatelessWidget {
 class _BoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.width/15;
-    final paint = Paint()..style = PaintingStyle.fill;
-    final areas = [
-      (Rect.fromLTWH(0,0,c*6,c*6), colors[0]), (Rect.fromLTWH(c*9,0,c*6,c*6), colors[1]),
-      (Rect.fromLTWH(c*9,c*9,c*6,c*6), colors[2]), (Rect.fromLTWH(0,c*9,c*6,c*6), colors[3]),
+    final cell = size.width / 15;
+    final fill = Paint()..style = PaintingStyle.fill;
+    final line = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1..color = const Color(0xFFD7DCE5);
+
+    // Bright four-colour home quadrants with inset playing yards.
+    final homes = [
+      (Rect.fromLTWH(0, 0, cell * 6, cell * 6), colors[0]),
+      (Rect.fromLTWH(cell * 9, 0, cell * 6, cell * 6), colors[1]),
+      (Rect.fromLTWH(cell * 9, cell * 9, cell * 6, cell * 6), colors[2]),
+      (Rect.fromLTWH(0, cell * 9, cell * 6, cell * 6), colors[3]),
     ];
-    for (final a in areas) { paint.color = a.$2.withValues(alpha: .18); canvas.drawRect(a.$1,paint); }
-    paint.color = const Color(0xFFF0EEF5);
-    for (final p in _Board.track) { canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(p.dx*c+.7,p.dy*c+.7,c-1.4,c-1.4),const Radius.circular(3)),paint); }
-    for (var i=0;i<4;i++) {
-      paint.color = colors[i].withValues(alpha: .12);
-      final r = i==0 ? Rect.fromLTWH(c*1,c*1,c*4,c*4) : i==1 ? Rect.fromLTWH(c*10,c*1,c*4,c*4) : i==2 ? Rect.fromLTWH(c*10,c*10,c*4,c*4) : Rect.fromLTWH(c*1,c*10,c*4,c*4);
-      canvas.drawRRect(RRect.fromRectAndRadius(r,const Radius.circular(10)),paint);
-      paint.color = colors[i];
-      for (var j=0;j<4;j++) {
-        final x = (i==0||i==3 ? 2.0 : 11.0) + (j%2)*2.0;
-        final y = (i==0||i==1 ? 2.0 : 11.0) + (j~/2)*2.0;
-        canvas.drawCircle(Offset((x+.5)*c,(y+.5)*c),c*.25,paint);
+    for (final home in homes) {
+      fill.color = home.$2;
+      canvas.drawRect(home.$1, fill);
+      fill.color = Colors.white.withValues(alpha: .94);
+      final inset = home.$1.deflate(cell * 1.05);
+      canvas.drawRRect(RRect.fromRectAndRadius(inset, Radius.circular(cell * .35)), fill);
+      fill.color = home.$2.withValues(alpha: .13);
+      canvas.drawRRect(RRect.fromRectAndRadius(inset.deflate(cell * .18), Radius.circular(cell * .25)), fill);
+    }
+
+    // The complete outer track.
+    for (var i = 0; i < _Board.track.length; i++) {
+      final p = _Board.track[i];
+      final rect = Rect.fromLTWH(p.dx * cell, p.dy * cell, cell, cell);
+      fill.color = Colors.white;
+      canvas.drawRect(rect, fill);
+      canvas.drawRect(rect, line);
+      if ([0, 13, 26, 39].contains(i)) {
+        fill.color = colors[[0, 13, 26, 39].indexOf(i)];
+        final center = rect.center;
+        canvas.drawCircle(center, cell * .28, fill);
+        fill.color = Colors.white;
+        canvas.drawCircle(center, cell * .11, fill);
       }
     }
-    paint.color = const Color(0xFFDAD6E4); paint.style = PaintingStyle.stroke; paint.strokeWidth = 1;
-    for (var i=0;i<=15;i++) { canvas.drawLine(Offset(i*c,0),Offset(i*c,size.height),paint); canvas.drawLine(Offset(0,i*c),Offset(size.width,i*c),paint); }
+
+    // Coloured home lanes.
+    for (var player = 0; player < 4; player++) {
+      for (final p in _Board.lanes[player]) {
+        final rect = Rect.fromLTWH(p.dx * cell, p.dy * cell, cell, cell);
+        fill.color = colors[player].withValues(alpha: .88);
+        canvas.drawRect(rect, fill);
+        canvas.drawRect(rect, line);
+      }
+    }
+
+    // Classic four-way triangular finish in the centre.
+    final center = Offset(cell * 7.5, cell * 7.5);
+    final triangles = [
+      (Offset(cell * 6, cell * 6), Offset(cell * 9, cell * 6), colors[0]),
+      (Offset(cell * 9, cell * 6), Offset(cell * 9, cell * 9), colors[1]),
+      (Offset(cell * 9, cell * 9), Offset(cell * 6, cell * 9), colors[2]),
+      (Offset(cell * 6, cell * 9), Offset(cell * 6, cell * 6), colors[3]),
+    ];
+    for (final t in triangles) {
+      final path = Path()..moveTo(t.$1.dx, t.$1.dy)..lineTo(t.$2.dx, t.$2.dy)..lineTo(center.dx, center.dy)..close();
+      fill.color = t.$3;
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, line);
+    }
+    fill.color = Colors.white;
+    canvas.drawCircle(center, cell * .20, fill);
+
+    // Fine board grid and crisp outer edge.
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), line);
   }
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
