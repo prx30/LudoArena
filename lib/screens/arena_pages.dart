@@ -169,7 +169,7 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
           SizedBox(
             height: 52,
             child: FilledButton.icon(
-              onPressed: (_room!['players'] as List).length >= 2 &&
+              onPressed: (_room!['players'] as List).where((p) => (p as Map)['connected'] == true).length >= 2 &&
                       (_room!['players'] as List).any((p) => (p as Map)['id'] == _playerId && p['isHost'] == true)
                   ? () => _sendAction('start_game')
                   : null,
