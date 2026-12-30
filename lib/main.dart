@@ -338,8 +338,18 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.localMultiplayer ? 'Pass & Play' : 'LudoArena', style: const TextStyle(fontWeight: FontWeight.w900)), centerTitle: true, backgroundColor: const Color(0xFFF6F5FB)),
-    body: SafeArea(child: Column(children: [
+    backgroundColor: const Color(0xFF071B3D),
+    appBar: AppBar(
+      title: Text(widget.localMultiplayer ? 'PASS & PLAY' : 'LUDOARENA', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, fontSize: 16)),
+      centerTitle: true,
+      backgroundColor: const Color(0xFF0B2A59),
+      foregroundColor: Colors.white,
+      elevation: 0,
+      actions: [IconButton(tooltip: 'Restart match', onPressed: _restart, icon: const Icon(Icons.refresh_rounded))],
+    ),
+    body: SafeArea(child: Container(
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B2F65), Color(0xFF061631)])),
+      child: Column(children: [
       const SizedBox(height: 8),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -362,7 +372,18 @@ class _GameScreenState extends State<GameScreen> {
         }),
       ),
       const SizedBox(height: 14),
-      Expanded(child: Align(alignment: Alignment.topCenter, child: Padding(padding: const EdgeInsets.fromLTRB(5, 4, 5, 8), child: AspectRatio(aspectRatio: 1, child: _Board(progress: game.tokens, turn: game.currentPlayer, dice: dice, rolled: rolled, onTokenTap: _playToken))))),
+      Expanded(child: Center(child: Padding(
+        padding: const EdgeInsets.fromLTRB(7, 4, 7, 8),
+        child: AspectRatio(aspectRatio: 1, child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFFFE18A), Color(0xFFB87922)]),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .38), blurRadius: 20, offset: const Offset(0, 9))],
+          ),
+          child: _Board(progress: game.tokens, turn: game.currentPlayer, dice: dice, rolled: rolled, onTokenTap: _playToken),
+        )),
+      ))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: Column(children: [
         Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
         const SizedBox(height: 12),
@@ -378,7 +399,7 @@ class _GameScreenState extends State<GameScreen> {
         ]),
         TextButton(onPressed: _restart, child: const Text('Restart game')),
       ])),
-    ])),
+    )),
   );
 }
 
