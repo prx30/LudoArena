@@ -52,7 +52,7 @@ export default {
         return room.fetch("https://room.internal/join", { method: "POST", body: JSON.stringify({ name, playerId: randomId() }) });
       }
       if (action === "state" && request.method === "GET") return room.fetch("https://room.internal/state");
-      if (action === "ws" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") return room.fetch(request);
+      if (action === "ws" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") return room.fetch(new Request("https://room.internal/ws" + url.search, request));
     }
     return json({ error: "Not found." }, 404);
   }
@@ -112,6 +112,7 @@ export class GameRoom extends DurableObject<Env> {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server);
+      server.serializeAttachment({ playerId: player.id });
       player.connected = true;
       await this.save();
       server.send(JSON.stringify({ type: "room_state", room: this.publicState() }));
