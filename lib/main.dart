@@ -57,9 +57,9 @@ class HomeScreen extends StatelessWidget {
             const Text('PICK YOUR BATTLE', style: TextStyle(color: Color(0xFFFFD54A), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: _LobbyMode(icon: Icons.public_rounded, title: 'ONLINE', subtitle: 'Coming soon', tint: const Color(0xFF21C8EF), onTap: () => _open(context, const SocialLobbyScreen()))),
+              Expanded(child: _LobbyMode(icon: Icons.public_rounded, title: 'ONLINE', subtitle: 'Create or join', tint: const Color(0xFF21C8EF), onTap: () => _open(context, const SocialLobbyScreen()))),
               const SizedBox(width: 9),
-              Expanded(child: _LobbyMode(icon: Icons.groups_rounded, title: 'TEAM UP', subtitle: 'Coming soon', tint: const Color(0xFF67E4C0), onTap: () => _open(context, const SocialLobbyScreen()))),
+              Expanded(child: _LobbyMode(icon: Icons.groups_rounded, title: 'TEAM UP', subtitle: 'Invite players', tint: const Color(0xFF67E4C0), onTap: () => _open(context, const SocialLobbyScreen()))),
               const SizedBox(width: 9),
               Expanded(child: _LobbyMode(icon: Icons.favorite_rounded, title: 'FRIENDS', subtitle: 'Coming soon', tint: const Color(0xFFFF7188), onTap: () => _open(context, const SocialLobbyScreen()))),
             ]),
@@ -67,7 +67,7 @@ class HomeScreen extends StatelessWidget {
             Row(children: [
               Expanded(child: _LobbyMode(icon: Icons.smart_toy_rounded, title: 'COMPUTER', subtitle: 'Play now', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const GameScreen()))),
               const SizedBox(width: 12),
-              Expanded(child: _LobbyMode(icon: Icons.people_alt_rounded, title: 'PASS & PLAY', subtitle: 'Coming soon', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const GameScreen(localMultiplayer: true)))),
+              Expanded(child: _LobbyMode(icon: Icons.people_alt_rounded, title: 'PASS & PLAY', subtitle: 'Same device', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const GameScreen(localMultiplayer: true)))),
             ]),
             const SizedBox(height: 16),
             Row(children: [
