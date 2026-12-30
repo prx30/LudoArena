@@ -61,9 +61,9 @@ class HomeScreen extends StatelessWidget {
             Row(children: [
               Expanded(child: _LobbyMode(icon: Icons.public_rounded, title: 'ONLINE', subtitle: 'Create or join', tint: const Color(0xFF21C8EF), onTap: () => _open(context, SocialLobbyScreen(matchBuilder: (code, playerId, socket, room) => OnlineGameScreen(code: code, playerId: playerId, socket: socket, room: room))))),
               const SizedBox(width: 9),
-              Expanded(child: _LobbyMode(icon: Icons.groups_rounded, title: 'TEAM UP', subtitle: 'Invite players', tint: const Color(0xFF67E4C0), onTap: () => _open(context, const SocialLobbyScreen()))),
+              Expanded(child: _LobbyMode(icon: Icons.groups_rounded, title: 'TEAM UP', subtitle: 'Invite players', tint: const Color(0xFF67E4C0), onTap: () => _open(context, SocialLobbyScreen(matchBuilder: (code, playerId, socket, room) => OnlineGameScreen(code: code, playerId: playerId, socket: socket, room: room))))),
               const SizedBox(width: 9),
-              Expanded(child: _LobbyMode(icon: Icons.favorite_rounded, title: 'FRIENDS', subtitle: 'Coming soon', tint: const Color(0xFFFF7188), onTap: () => _open(context, const SocialLobbyScreen()))),
+              Expanded(child: _LobbyMode(icon: Icons.favorite_rounded, title: 'FRIENDS', subtitle: 'Coming soon', tint: const Color(0xFFFF7188), onTap: () => _open(context, SocialLobbyScreen(matchBuilder: (code, playerId, socket, room) => OnlineGameScreen(code: code, playerId: playerId, socket: socket, room: room))))),
             ]),
             const SizedBox(height: 12),
             Row(children: [
@@ -90,7 +90,7 @@ class HomeScreen extends StatelessWidget {
             _BottomItem(icon: Icons.home_rounded, title: 'HOME', active: true, onTap: () {}),
             _BottomItem(icon: Icons.event_rounded, title: 'EVENTS', onTap: () => _open(context, const RewardsScreen())),
             _BottomItem(icon: Icons.inventory_2_rounded, title: 'ITEMS', onTap: () => _open(context, const RewardsScreen())),
-            _BottomItem(icon: Icons.person_add_alt_1_rounded, title: 'SOCIAL', onTap: () => _open(context, const SocialLobbyScreen())),
+            _BottomItem(icon: Icons.person_add_alt_1_rounded, title: 'SOCIAL', onTap: () => _open(context, SocialLobbyScreen(matchBuilder: (code, playerId, socket, room) => OnlineGameScreen(code: code, playerId: playerId, socket: socket, room: room)))),
           ]),
         ),
       ])),
@@ -426,6 +426,17 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
   void initState() {
     super.initState();
     players = List<Map<String, dynamic>>.from((widget.room['players'] as List).map((p) => Map<String, dynamic>.from(p as Map)));
+    final initialMatch = widget.room['match'];
+    if (initialMatch is Map) {
+      final state = Map<String, dynamic>.from(initialMatch);
+      final tokens = List<List<int>>.from((state['tokens'] as List).map((row) => List<int>.from(row as List)));
+      game = LudoEngine(tokens: tokens, currentPlayer: (state['currentPlayer'] as num).toInt());
+      game!.winner = state['winner'] as int?;
+      dice = state['dice'] as int?;
+      legalTokens = List<int>.from(state['legalTokens'] as List? ?? const []);
+      winner = game!.winner;
+      message = winner != null ? '${players[winner!]['name']} wins the match!' : 'Your match is live. Play your turn.';
+    }
     _subscription = (widget.socket as dynamic).listen((dynamic raw) {
       try {
         final data = jsonDecode(raw as String) as Map<String, dynamic>;
