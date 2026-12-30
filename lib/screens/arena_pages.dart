@@ -1,11 +1,78 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../services/multiplayer_service.dart';
 
 const arenaPurple = Color(0xFF6757D9);
 const arenaInk = Color(0xFF24213A);
 const arenaMuted = Color(0xFF77738B);
 
-class SocialLobbyScreen extends StatelessWidget {
+class SocialLobbyScreen extends StatefulWidget {
   const SocialLobbyScreen({super.key});
+  @override
+  State<SocialLobbyScreen> createState() => _SocialLobbyScreenState();
+}
+
+class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
+  final _name = TextEditingController(text: 'Player');
+  final _code = TextEditingController();
+  final _service = MultiplayerService();
+  StreamSubscription<dynamic>? _subscription;
+  dynamic _socket;
+  Map<String, dynamic>? _room;
+  String? _playerId;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    _socket?.close();
+    _name.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    await _run(() async {
+      final result = await _service.createRoom(_name.text.trim());
+      await _enterRoom(result);
+    });
+  }
+
+  Future<void> _join() async {
+    await _run(() async {
+      final result = await _service.joinRoom(_code.text.trim(), _name.text.trim());
+      await _enterRoom(result);
+    });
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() { _busy = true; _error = null; });
+    try { await action(); }
+    catch (e) { if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', '')); }
+    finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _enterRoom(Map<String, dynamic> result) async {
+    _playerId = result['playerId'] as String?;
+    _room = Map<String, dynamic>.from(result['room'] as Map);
+    if (_playerId == null || _room == null) throw Exception('The server returned an incomplete room response.');
+    _socket = await _service.connect(_room!['code'] as String, _playerId!);
+    _subscription = (_socket as dynamic).listen((dynamic message) {
+      try {
+        final data = jsonDecode(message as String) as Map<String, dynamic>;
+        if (data['type'] == 'room_state' && mounted) {
+          setState(() => _room = Map<String, dynamic>.from(data['room'] as Map));
+        }
+      } catch (_) {}
+    }, onError: (Object error) {
+      if (mounted) setState(() => _error = 'Live connection interrupted. Check your internet connection.');
+    }, onDone: () {
+      if (mounted && _room != null) setState(() => _error = 'Disconnected from the room. Reopen the room to reconnect.');
+    });
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -13,26 +80,68 @@ class SocialLobbyScreen extends StatelessWidget {
     body: ListView(padding: const EdgeInsets.all(20), children: [
       Container(
         padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF6757D9), Color(0xFF9874E8)]),
-          borderRadius: BorderRadius.circular(26),
-        ),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF155AB1), Color(0xFF073477)]), borderRadius: BorderRadius.circular(24)),
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.groups_rounded, color: Colors.white, size: 38),
-          SizedBox(height: 18),
-          Text('Your next match starts here', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+          SizedBox(height: 14),
+          Text('Create a room. Invite your people.', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
           SizedBox(height: 7),
-          Text('Invite friends and play together. Online rooms are being prepared for a future update.', style: TextStyle(color: Colors.white, height: 1.4)),
+          Text('Room codes work across devices. Up to four players can join a room.', style: TextStyle(color: Colors.white, height: 1.4)),
         ]),
       ),
-      const SizedBox(height: 20),
-      _LobbyTile(icon: Icons.add_circle_rounded, title: 'Create a private room', subtitle: 'Room creation will be enabled with online multiplayer.', status: 'COMING SOON'),
-      const SizedBox(height: 12),
-      _LobbyTile(icon: Icons.meeting_room_rounded, title: 'Join with room code', subtitle: 'Enter a friend’s invite code when rooms are available.', status: 'COMING SOON'),
-      const SizedBox(height: 12),
-      _LobbyTile(icon: Icons.public_rounded, title: 'Quick online match', subtitle: 'Matchmaking is planned for a later release.', status: 'COMING SOON'),
-      const SizedBox(height: 22),
-      const _InfoNote(text: 'This version does not connect players over the internet yet. No room or invite code is generated at this stage.'),
+      const SizedBox(height: 18),
+      TextField(controller: _name, maxLength: 18, decoration: const InputDecoration(labelText: 'Your player name', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder())),
+      const SizedBox(height: 8),
+      if (_room == null) ...[
+        SizedBox(height: 52, child: FilledButton.icon(onPressed: _busy ? null : _create, icon: const Icon(Icons.add_circle_outline), label: Text(_busy ? 'PLEASE WAIT…' : 'CREATE PRIVATE ROOM'))),
+        const SizedBox(height: 18),
+        const Center(child: Text('OR JOIN A FRIEND', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w900, color: arenaMuted))),
+        const SizedBox(height: 10),
+        TextField(controller: _code, textCapitalization: TextCapitalization.characters, maxLength: 6, decoration: const InputDecoration(labelText: '6-character room code', prefixIcon: Icon(Icons.meeting_room_outlined), border: OutlineInputBorder())),
+        SizedBox(height: 50, child: OutlinedButton.icon(onPressed: _busy ? null : _join, icon: const Icon(Icons.login_rounded), label: const Text('JOIN ROOM'))),
+      ] else ...[
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: const Color(0xFFEDEBFA), borderRadius: BorderRadius.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('YOUR ROOM CODE', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w900, color: arenaMuted)),
+            const SizedBox(height: 4),
+            Row(children: [
+              Expanded(child: Text(_room!['code'] as String, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 5, color: arenaPurple))),
+              IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Share this six-character code with your friends.'))), icon: const Icon(Icons.share_rounded)),
+            ]),
+            const Text('Waiting for friends to join…', style: TextStyle(color: arenaMuted, fontSize: 12)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Text('PLAYERS  ' + (_room!['players'] as List).length.toString() + '/4', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1, color: arenaInk)),
+        const SizedBox(height: 8),
+        ...((_room!['players'] as List).map((raw) {
+          final player = Map<String, dynamic>.from(raw as Map);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              const CircleAvatar(backgroundColor: Color(0xFFEDEBFA), child: Icon(Icons.person, color: arenaPurple)),
+              const SizedBox(width: 11),
+              Expanded(child: Text(player['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800))),
+              Icon(Icons.circle, size: 9, color: player['connected'] == true ? Colors.green : Colors.orange),
+              const SizedBox(width: 6),
+              Text(player['connected'] == true ? 'CONNECTED' : 'JOINED', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: arenaMuted)),
+            ]),
+          );
+        })),
+        const SizedBox(height: 12),
+        const _InfoNote(text: 'The live room service is connected. Starting and synchronising an actual online Ludo match is the next development step.'),
+        TextButton.icon(onPressed: () { _subscription?.cancel(); _socket?.close(); setState(() { _room = null; _playerId = null; _error = null; }); }, icon: const Icon(Icons.exit_to_app), label: const Text('Leave room')),
+      ],
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        _InfoNote(text: _error!),
+      ],
+      const SizedBox(height: 16),
+      const Text('LudoArena online rooms • No cash stakes or prizes', textAlign: TextAlign.center, style: TextStyle(color: arenaMuted, fontSize: 11)),
     ]),
   );
 }
