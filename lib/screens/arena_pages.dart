@@ -9,7 +9,8 @@ const arenaInk = Color(0xFF24213A);
 const arenaMuted = Color(0xFF77738B);
 
 class SocialLobbyScreen extends StatefulWidget {
-  const SocialLobbyScreen({super.key});
+  const SocialLobbyScreen({super.key, required this.matchBuilder});
+  final Widget Function(String code, String playerId, dynamic socket, Map<String, dynamic> room) matchBuilder;
   @override
   State<SocialLobbyScreen> createState() => _SocialLobbyScreenState();
 }
@@ -24,6 +25,7 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
   String? _playerId;
   String? _error;
   bool _busy = false;
+  bool _didOpenMatch = false;
 
   @override
   void dispose() {
@@ -64,7 +66,26 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
       try {
         final data = jsonDecode(message as String) as Map<String, dynamic>;
         if (data['type'] == 'room_state' && mounted) {
-          setState(() => _room = Map<String, dynamic>.from(data['room'] as Map));
+          final nextRoom = Map<String, dynamic>.from(data['room'] as Map);
+          setState(() => _room = nextRoom);
+          if (nextRoom['status'] == 'playing' && !_didOpenMatch && _playerId != null) {
+            _didOpenMatch = true;
+            final activeSocket = _socket;
+            final activePlayerId = _playerId!;
+            _subscription?.cancel();
+            _socket = null;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              Navigator.of(context).pushReplacement(MaterialPageRoute(
+                builder: (_) => widget.matchBuilder(
+                  nextRoom['code'] as String,
+                  activePlayerId,
+                  activeSocket,
+                  nextRoom,
+                ),
+              ));
+            });
+          }
         } else if (data['type'] == 'error' && mounted) {
           setState(() => _error = data['error'] as String? ?? 'Game action failed.');
         }
