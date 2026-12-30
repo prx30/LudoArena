@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { legalTokensFor, resolveMove } from "./game_rules.js";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -120,12 +121,7 @@ export class GameRoom extends DurableObject {
     return json({ error: "Not found." }, 404);
   }
   legalTokens(player, dice) {
-    const tokens = this.state.match.tokens[player];
-    return tokens.map((progress, index) => {
-      if (progress === 57) return -1;
-      if (progress === -1) return dice === 6 ? index : -1;
-      return progress + dice <= 57 ? index : -1;
-    }).filter(index => index >= 0);
+    return legalTokensFor(this.state.match.tokens[player], dice);
   }
   async webSocketMessage(socket, message) {
     if (typeof message !== "string" || message.length > 1024) return;
@@ -205,36 +201,16 @@ export class GameRoom extends DurableObject {
         return;
       }
       const player = match.currentPlayer;
-      const dice = match.dice;
-      const oldProgress = match.tokens[player][token];
-      const next = oldProgress === -1 ? 0 : oldProgress + dice;
-      match.tokens[player][token] = next;
-      let captured = false;
-      if (next <= 51) {
-        const landing = (next + [0, 13, 26, 39][player]) % 52;
-        if (![0, 8, 13, 21, 26, 34, 39, 47].includes(landing)) {
-          for (let otherPlayer = 0; otherPlayer < 4; otherPlayer++) {
-            if (otherPlayer === player || !this.state.players[otherPlayer]) continue;
-            for (let otherToken = 0; otherToken < 4; otherToken++) {
-              const progress = match.tokens[otherPlayer][otherToken];
-              if (progress >= 0 && progress <= 51 &&
-                  (progress + [0, 13, 26, 39][otherPlayer]) % 52 === landing) {
-                match.tokens[otherPlayer][otherToken] = -1;
-                captured = true;
-              }
-            }
-          }
-        }
-      }
-      const reachedHome = next === 57;
-      if (match.tokens[player].every(value => value === 57)) {
-        match.winner = player;
-        this.state.status = "finished";
-      }
-      const extraTurn = dice === 6 || captured || reachedHome;
+      const outcome = resolveMove(match.tokens, player, token, match.dice, this.state.players.length);
+      match.tokens = outcome.tokens;
+      match.winner = outcome.winner;
       match.dice = null;
       match.legalTokens = [];
-      if (!extraTurn && match.winner === null) this.advanceTurn();
+      if (match.winner !== null) {
+        this.state.status = "finished";
+      } else if (!outcome.extraTurn) {
+        this.advanceTurn();
+      }
       await this.save();
       this.broadcast();
       return;
