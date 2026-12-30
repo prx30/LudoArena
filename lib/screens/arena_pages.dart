@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/multiplayer_service.dart';
 
 const arenaPurple = Color(0xFF6757D9);
@@ -108,7 +109,7 @@ class _SocialLobbyScreenState extends State<SocialLobbyScreen> {
             const SizedBox(height: 4),
             Row(children: [
               Expanded(child: Text(_room!['code'] as String, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 5, color: arenaPurple))),
-              IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Share this six-character code with your friends.'))), icon: const Icon(Icons.share_rounded)),
+              IconButton(onPressed: () { Clipboard.setData(ClipboardData(text: _room!['code'] as String)); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Room code copied. Send it to your friends.'))); }, icon: const Icon(Icons.copy_rounded)),
             ]),
             const Text('Waiting for friends to join…', style: TextStyle(color: arenaMuted, fontSize: 12)),
           ]),
