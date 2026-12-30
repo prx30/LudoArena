@@ -18,11 +18,6 @@ void main() {
   });
 
   testWidgets('game screen shows four player panels and dice controls', (tester) async {
-    await tester.view.setPhysicalSize(const Size(430, 932));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const LudoArenaApp());
     await tester.tap(find.text('COMPUTER'));
     await tester.pumpAndSettle();
