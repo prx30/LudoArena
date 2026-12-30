@@ -220,12 +220,13 @@ class _GameScreenState extends State<GameScreen> {
   int dice = 0;
   bool rolled = false;
   bool computerBusy = false;
-  String message = widget.localMultiplayer ? 'Pass the device to Coral. Roll a six to leave base.' : 'Red starts. Roll a six to leave your base.';
+  String message = 'Red starts. Roll a six to leave your base.';
 
   @override
   void initState() {
     super.initState();
     game = LudoEngine();
+    if (widget.localMultiplayer) message = 'Pass the device to Coral. Roll a six to leave base.';
   }
 
   bool get humanTurn => widget.localMultiplayer || game.currentPlayer == 0;
