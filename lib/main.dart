@@ -506,7 +506,16 @@ class _Board extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     decoration: BoxDecoration(
-                      color: colors[player],
+                      gradient: RadialGradient(
+                        center: const Alignment(-.35, -.42),
+                        radius: .95,
+                        colors: [
+                          Color.lerp(colors[player], Colors.white, .34)!,
+                          colors[player],
+                          Color.lerp(colors[player], Colors.black, .22)!,
+                        ],
+                        stops: const [0, .58, 1],
+                      ),
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: canTap ? const Color(0xFFFFE36A) : Colors.white,
@@ -574,6 +583,29 @@ class _BoardPainter extends CustomPainter {
         canvas.drawCircle(center, cell * .28, fill);
         fill.color = Colors.white;
         canvas.drawCircle(center, cell * .11, fill);
+      } else if ([8, 21, 34, 47].contains(i)) {
+        final center = rect.center;
+        final star = Path();
+        for (var point = 0; point < 10; point++) {
+          final radius = point.isEven ? cell * .34 : cell * .15;
+          final angle = -pi / 2 + point * pi / 5;
+          final offset = Offset(
+            center.dx + radius * cos(angle),
+            center.dy + radius * sin(angle),
+          );
+          if (point == 0) {
+            star.moveTo(offset.dx, offset.dy);
+          } else {
+            star.lineTo(offset.dx, offset.dy);
+          }
+        }
+        star.close();
+        fill.color = const Color(0xFFFFD45C);
+        canvas.drawPath(star, fill);
+        canvas.drawPath(star, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = const Color(0xFFB88718));
       }
     }
 
