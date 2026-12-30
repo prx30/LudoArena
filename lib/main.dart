@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'game/ludo_engine.dart';
 import 'screens/arena_pages.dart';
@@ -57,7 +59,7 @@ class HomeScreen extends StatelessWidget {
             const Text('PICK YOUR BATTLE', style: TextStyle(color: Color(0xFFFFD54A), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: _LobbyMode(icon: Icons.public_rounded, title: 'ONLINE', subtitle: 'Create or join', tint: const Color(0xFF21C8EF), onTap: () => _open(context, const SocialLobbyScreen()))),
+              Expanded(child: _LobbyMode(icon: Icons.public_rounded, title: 'ONLINE', subtitle: 'Create or join', tint: const Color(0xFF21C8EF), onTap: () => _open(context, SocialLobbyScreen(matchBuilder: (code, playerId, socket, room) => OnlineGameScreen(code: code, playerId: playerId, socket: socket, room: room))))),
               const SizedBox(width: 9),
               Expanded(child: _LobbyMode(icon: Icons.groups_rounded, title: 'TEAM UP', subtitle: 'Invite players', tint: const Color(0xFF67E4C0), onTap: () => _open(context, const SocialLobbyScreen()))),
               const SizedBox(width: 9),
@@ -400,6 +402,161 @@ class _GameScreenState extends State<GameScreen> {
   );
 }
 
+class OnlineGameScreen extends StatefulWidget {
+  const OnlineGameScreen({super.key, required this.code, required this.playerId, required this.socket, required this.room});
+  final String code;
+  final String playerId;
+  final dynamic socket;
+  final Map<String, dynamic> room;
+  @override
+  State<OnlineGameScreen> createState() => _OnlineGameScreenState();
+}
+
+class _OnlineGameScreenState extends State<OnlineGameScreen> {
+  StreamSubscription<dynamic>? _subscription;
+  late List<Map<String, dynamic>> players;
+  LudoEngine? game;
+  int? dice;
+  List<int> legalTokens = [];
+  bool busy = false;
+  String message = 'The server controls dice rolls and token moves.';
+  int? winner;
+
+  @override
+  void initState() {
+    super.initState();
+    players = List<Map<String, dynamic>>.from((widget.room['players'] as List).map((p) => Map<String, dynamic>.from(p as Map)));
+    _subscription = (widget.socket as dynamic).listen((dynamic raw) {
+      try {
+        final data = jsonDecode(raw as String) as Map<String, dynamic>;
+        if (data['type'] == 'room_state') {
+          final room = Map<String, dynamic>.from(data['room'] as Map);
+          final nextPlayers = List<Map<String, dynamic>>.from((room['players'] as List).map((p) => Map<String, dynamic>.from(p as Map)));
+          final match = room['match'];
+          if (match is Map && mounted) {
+            final state = Map<String, dynamic>.from(match);
+            final tokens = List<List<int>>.from((state['tokens'] as List).map((row) => List<int>.from(row as List)));
+            final nextGame = LudoEngine(tokens: tokens, currentPlayer: (state['currentPlayer'] as num).toInt());
+            nextGame.winner = state['winner'] as int?;
+            setState(() {
+              players = nextPlayers;
+              game = nextGame;
+              dice = state['dice'] as int?;
+              legalTokens = List<int>.from(state['legalTokens'] as List? ?? const []);
+              winner = nextGame.winner;
+              busy = false;
+              message = winner != null
+                  ? '${players[winner!]['name']} wins the match!'
+                  : dice != null
+                      ? legalTokens.isEmpty ? 'No legal move. Pass your turn.' : 'Choose a highlighted token.'
+                      : 'Waiting for the server dice roll.';
+            });
+          }
+        } else if (data['type'] == 'error' && mounted) {
+          setState(() { busy = false; message = data['error'] as String? ?? 'The action failed.'; });
+        }
+      } catch (_) {
+        if (mounted) setState(() { busy = false; message = 'Received an invalid game update.'; });
+      }
+    }, onError: (_) {
+      if (mounted) setState(() { busy = false; message = 'Connection interrupted. Reconnect to continue this match.'; });
+    }, onDone: () {
+      if (mounted) setState(() { busy = false; message = 'Disconnected from the match.'; });
+    });
+  }
+
+  void _send(String type, [int? token]) {
+    if (busy || winner != null) return;
+    final payload = <String, dynamic>{'type': type};
+    if (token != null) payload['token'] = token;
+    setState(() { busy = true; message = 'Sending action to the game server…'; });
+    (widget.socket as dynamic).add(jsonEncode(payload));
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    widget.socket.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = game?.currentPlayer ?? 0;
+    final currentName = current < players.length ? players[current]['name'] as String : 'Player';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('ONLINE MATCH • ${widget.code}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+        backgroundColor: const Color(0xFFF6F5FB),
+      ),
+      body: SafeArea(child: Column(children: [
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Wrap(
+            spacing: 8, runSpacing: 8,
+            children: List.generate(players.length, (i) => SizedBox(
+              width: (MediaQuery.sizeOf(context).width - 32) / 2,
+              child: _PlayerPill(
+                name: players[i]['name'] as String,
+                color: colors[i],
+                active: current == i,
+                score: game?.tokens[i].where((p) => p == LudoEngine.finished).length ?? 0,
+                playerIndex: i,
+              ),
+            )),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: game == null
+              ? const Center(child: CircularProgressIndicator())
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(5, 4, 5, 8),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: _Board(
+                        progress: game!.tokens,
+                        turn: current,
+                        dice: dice ?? 0,
+                        rolled: dice != null,
+                        legalTokens: legalTokens,
+                        onTokenTap: (token) => _send('move', token),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 14),
+          child: Column(children: [
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Container(
+                width: 62, height: 62,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 12)]),
+                child: Center(child: Text(dice?.toString() ?? '🎲', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900))),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: FilledButton(
+                onPressed: busy || winner != null || game == null || players[current]['id'] != widget.playerId || dice != null
+                    ? null : () => _send('roll'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                child: Text(busy ? 'PLEASE WAIT…' : winner != null ? 'MATCH FINISHED' : dice != null ? (legalTokens.isEmpty ? 'PASS TURN' : 'MOVE A TOKEN') : players[current]['id'] == widget.playerId ? 'ROLL SERVER DICE' : 'WAITING FOR ${currentName.toUpperCase()}'),
+              )),
+            ]),
+            if (dice != null && legalTokens.isEmpty && winner == null && game != null && players[current]['id'] == widget.playerId)
+              TextButton(onPressed: busy ? null : () => _send('pass'), child: const Text('PASS TURN')),
+          ]),
+        ),
+      ])),
+    );
+  }
+}
+
 class _PlayerPill extends StatelessWidget {
   const _PlayerPill({
     required this.name,
@@ -459,8 +616,8 @@ class _PlayerPill extends StatelessWidget {
 }
 
 class _Board extends StatelessWidget {
-  const _Board({required this.progress, required this.turn, required this.dice, required this.rolled, required this.onTokenTap});
-  final List<List<int>> progress; final int turn, dice; final bool rolled; final ValueChanged<int> onTokenTap;
+  const _Board({required this.progress, required this.turn, required this.dice, required this.rolled, required this.onTokenTap, this.legalTokens});
+  final List<List<int>> progress; final int turn, dice; final bool rolled; final ValueChanged<int> onTokenTap; final List<int>? legalTokens;
   static const List<Offset> track = [
     Offset(6,1),Offset(6,2),Offset(6,3),Offset(6,4),Offset(6,5),Offset(5,6),Offset(4,6),Offset(3,6),Offset(2,6),Offset(1,6),Offset(0,6),Offset(0,7),Offset(0,8),
     Offset(1,8),Offset(2,8),Offset(3,8),Offset(4,8),Offset(5,8),Offset(6,9),Offset(6,10),Offset(6,11),Offset(6,12),Offset(6,13),Offset(6,14),Offset(7,14),
@@ -492,7 +649,7 @@ class _Board extends StatelessWidget {
           if (progress[player][token] < 57)
             Builder(builder: (context) {
               final pos = _position(player, token, progress[player][token]);
-              final canTap = rolled && player == turn && progress[player][token] < 57 && (progress[player][token] >= 0 || dice == 6);
+              final canTap = rolled && player == turn && progress[player][token] < 57 && (legalTokens?.contains(token) ?? (progress[player][token] >= 0 || dice == 6));
               return AnimatedPositioned(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeInOutCubic,
