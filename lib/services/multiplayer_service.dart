@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -27,5 +26,5 @@ class MultiplayerService {
   }
 
   Future<WebSocket> connect(String code, String playerId) =>
-      WebSocket.connect('$baseUrl/api/rooms/${code.toUpperCase()}/ws?playerId=${Uri.encodeQueryComponent(playerId)}');
+      WebSocket.connect('${baseUrl.replaceFirst('https://', 'wss://')}/api/rooms/${code.toUpperCase()}/ws?playerId=${Uri.encodeQueryComponent(playerId)}');
 }
