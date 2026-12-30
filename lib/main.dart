@@ -207,41 +207,6 @@ class _BottomItem extends StatelessWidget {
   Widget build(BuildContext context)=>Expanded(child:InkWell(onTap:onTap,child:Container(height:59,decoration:BoxDecoration(color:active?const Color(0xFF1C64B6):Colors.transparent,border:active?const Border(top:BorderSide(color:Color(0xFFFFD54A),width:3)):null),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:active?const Color(0xFFFFD54A):Colors.white,size:23),const SizedBox(height:2),Text(title,style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.4))]))));
 }
 
-class _QuickTile extends StatelessWidget {
-  const _QuickTile({required this.icon, required this.title, required this.onTap});
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(17),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(17),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 5),
-        child: Column(children: [
-          Icon(icon, color: const Color(0xFF6757D9), size: 23),
-          const SizedBox(height: 7),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-        ]),
-      ),
-    ),
-  );
-}
-
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
-  final IconData icon; final String title; final String subtitle; final Color color; final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Material(color: Colors.white, borderRadius: BorderRadius.circular(22), child: InkWell(borderRadius: BorderRadius.circular(22), onTap: onTap, child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
-    Container(width: 54, height: 54, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(17)), child: Icon(icon, color: color, size: 28)),
-    const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)), const SizedBox(height: 4), Text(subtitle, style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 12))])),
-    const Icon(Icons.chevron_right_rounded, color: Colors.blueGrey),
-  ]))));
-}
-
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key});
   @override
