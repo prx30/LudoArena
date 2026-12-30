@@ -497,11 +497,16 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final current = game?.currentPlayer ?? 0;
     final currentName = current < players.length ? players[current]['name'] as String : 'Player';
     return Scaffold(
+      backgroundColor: const Color(0xFF071B3D),
       appBar: AppBar(
-        title: Text('ONLINE MATCH • ${widget.code}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
-        backgroundColor: const Color(0xFFF6F5FB),
+        title: Text('ONLINE MATCH • ${widget.code}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: .6)),
+        backgroundColor: const Color(0xFF0B2A59),
+        foregroundColor: Colors.white,
+        elevation: 0,
       ),
-      body: SafeArea(child: Column(children: [
+      body: SafeArea(child: Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B2F65), Color(0xFF061631)])),
+        child: Column(children: [
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -529,13 +534,21 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                     padding: const EdgeInsets.fromLTRB(5, 4, 5, 8),
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: _Board(
-                        progress: game!.tokens,
-                        turn: current,
-                        dice: dice ?? 0,
-                        rolled: dice != null,
-                        legalTokens: legalTokens,
-                        onTokenTap: (token) => _send('move', token),
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Color(0xFFFFE18A), Color(0xFFB87922)]),
+                          borderRadius: BorderRadius.circular(22),
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .38), blurRadius: 20, offset: const Offset(0, 9))],
+                        ),
+                        child: _Board(
+                          progress: game!.tokens,
+                          turn: current,
+                          dice: dice ?? 0,
+                          rolled: dice != null,
+                          legalTokens: legalTokens,
+                          onTokenTap: (token) => _send('move', token),
+                        ),
                       ),
                     ),
                   ),
@@ -561,6 +574,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           ]),
         ),
       ])),
+      )),
     );
   }
 }
