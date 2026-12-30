@@ -13,6 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify backend JavaScript
+        run: |
+          node --check backend/src/index.js
+          node --check backend/src/game_rules.js
+      - name: Test authoritative game rules
+        run: node --test backend/test/*.test.js
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
