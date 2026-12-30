@@ -257,28 +257,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   );
 }
 
-class _LobbyTile extends StatelessWidget {
-  const _LobbyTile({required this.icon, required this.title, required this.subtitle, required this.status});
-  final IconData icon;
-  final String title, subtitle, status;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-    child: Row(children: [
-      Container(width: 48, height: 48, decoration: BoxDecoration(color: arenaPurple.withValues(alpha: .10), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: arenaPurple)),
-      const SizedBox(width: 13),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: arenaInk)),
-        const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(color: arenaMuted, fontSize: 12, height: 1.3)),
-        const SizedBox(height: 7),
-        Text(status, style: const TextStyle(color: arenaPurple, fontSize: 10, letterSpacing: .8, fontWeight: FontWeight.w900)),
-      ])),
-    ]),
-  );
-}
-
 class _InfoNote extends StatelessWidget {
   const _InfoNote({required this.text});
   final String text;
