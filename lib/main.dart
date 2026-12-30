@@ -161,7 +161,7 @@ class _HeroBoardPainter extends CustomPainter {
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(positions[i].dx+cellW*.18,positions[i].dy+cellH*.18,cellW*.64,cellH*.64), const Radius.circular(7)),p);
       p.color = cs[i];
       for (var j=0;j<4;j++) {
-        canvas.drawCircle(Offset(positions[i].dx+cellW*(j.isEven?.34:.66),positions[i].dy+cellH*(j<2?.34:.66)),cellW*.07,p);
+        canvas.drawCircle(Offset(positions[i].dx+cellW*(j.isEven ? .34 : .66),positions[i].dy+cellH*(j < 2 ? .34 : .66)),cellW*.07,p);
       }
     }
     p.color = const Color(0xFFEAF4FF);
