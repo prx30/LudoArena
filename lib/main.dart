@@ -67,7 +67,7 @@ class HomeScreen extends StatelessWidget {
             Row(children: [
               Expanded(child: _LobbyMode(icon: Icons.smart_toy_rounded, title: 'COMPUTER', subtitle: 'Play now', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const GameScreen()))),
               const SizedBox(width: 12),
-              Expanded(child: _LobbyMode(icon: Icons.people_alt_rounded, title: 'PASS & PLAY', subtitle: 'Coming soon', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const SocialLobbyScreen()))),
+              Expanded(child: _LobbyMode(icon: Icons.people_alt_rounded, title: 'PASS & PLAY', subtitle: 'Coming soon', tint: const Color(0xFFFFD54A), featured: true, onTap: () => _open(context, const GameScreen(localMultiplayer: true)))),
             ]),
             const SizedBox(height: 16),
             Row(children: [
@@ -208,7 +208,8 @@ class _BottomItem extends StatelessWidget {
 }
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  const GameScreen({super.key, this.localMultiplayer = false});
+  final bool localMultiplayer;
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
@@ -219,7 +220,7 @@ class _GameScreenState extends State<GameScreen> {
   int dice = 0;
   bool rolled = false;
   bool computerBusy = false;
-  String message = 'Red starts. Roll a six to leave your base.';
+  String message = widget.localMultiplayer ? 'Pass the device to Coral. Roll a six to leave base.' : 'Red starts. Roll a six to leave your base.';
 
   @override
   void initState() {
@@ -227,7 +228,7 @@ class _GameScreenState extends State<GameScreen> {
     game = LudoEngine();
   }
 
-  bool get humanTurn => game.currentPlayer == 0;
+  bool get humanTurn => widget.localMultiplayer || game.currentPlayer == 0;
 
   void rollDice() {
     if (rolled || computerBusy || game.isFinished || !humanTurn) return;
@@ -328,13 +329,13 @@ class _GameScreenState extends State<GameScreen> {
       dice = 0;
       rolled = false;
       computerBusy = false;
-      message = 'New game. Red starts!';
+      message = widget.localMultiplayer ? 'New game. Pass the device to Coral!' : 'New game. Red starts!';
     });
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('LudoArena', style: TextStyle(fontWeight: FontWeight.w900)), centerTitle: true, backgroundColor: const Color(0xFFF6F5FB)),
+    appBar: AppBar(title: Text(widget.localMultiplayer ? 'Pass & Play' : 'LudoArena', style: const TextStyle(fontWeight: FontWeight.w900)), centerTitle: true, backgroundColor: const Color(0xFFF6F5FB)),
     body: SafeArea(child: Column(children: [
       const SizedBox(height: 8),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(4, (i) => _PlayerPill(name: names[i], color: colors[i], active: game.currentPlayer == i, score: game.tokens[i].where((p) => p == LudoEngine.finished).length)))),
