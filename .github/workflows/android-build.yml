@@ -20,7 +20,7 @@ jobs:
         run: flutter create . --platforms=android --project-name=ludo_arena
       - name: Configure Android app permissions and label
         run: |
-          sed -i '/<manifest/a\\    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          sed -i '/<manifest/a\    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
           sed -i 's/android:label="ludo_arena"/android:label="LudoArena"/' android/app/src/main/AndroidManifest.xml
       - name: Install dependencies
         run: flutter pub get
