@@ -339,7 +339,26 @@ class _GameScreenState extends State<GameScreen> {
     appBar: AppBar(title: Text(widget.localMultiplayer ? 'Pass & Play' : 'LudoArena', style: const TextStyle(fontWeight: FontWeight.w900)), centerTitle: true, backgroundColor: const Color(0xFFF6F5FB)),
     body: SafeArea(child: Column(children: [
       const SizedBox(height: 8),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(4, (i) => _PlayerPill(name: names[i], color: colors[i], active: game.currentPlayer == i, score: game.tokens[i].where((p) => p == LudoEngine.finished).length)))),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final panelWidth = (constraints.maxWidth - 8) / 2;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: List.generate(4, (i) => SizedBox(
+              width: panelWidth,
+              child: _PlayerPill(
+                name: names[i],
+                color: colors[i],
+                active: game.currentPlayer == i,
+                score: game.tokens[i].where((p) => p == LudoEngine.finished).length,
+                playerIndex: i,
+              ),
+            )),
+          );
+        }),
+      ),
       const SizedBox(height: 14),
       Expanded(child: Align(alignment: Alignment.topCenter, child: Padding(padding: const EdgeInsets.fromLTRB(5, 4, 5, 8), child: AspectRatio(aspectRatio: 1, child: _Board(progress: game.tokens, turn: game.currentPlayer, dice: dice, rolled: rolled, onTokenTap: _playToken))))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: Column(children: [
@@ -357,10 +376,61 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _PlayerPill extends StatelessWidget {
-  const _PlayerPill({required this.name, required this.color, required this.active, required this.score});
-  final String name; final Color color; final bool active; final int score;
+  const _PlayerPill({
+    required this.name,
+    required this.color,
+    required this.active,
+    required this.score,
+    required this.playerIndex,
+  });
+  final String name;
+  final Color color;
+  final bool active;
+  final int score;
+  final int playerIndex;
+
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7), decoration: BoxDecoration(color: active ? color.withValues(alpha: .15) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: active ? color : Colors.transparent, width: 1.5)), child: Row(children: [CircleAvatar(radius: 6, backgroundColor: color), const SizedBox(width: 5), Text('$name  $score/4', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color))]));
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 180),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        colors: active
+            ? [color.withValues(alpha: .18), color.withValues(alpha: .07)]
+            : [Colors.white, const Color(0xFFF8F9FC)],
+      ),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: active ? color : const Color(0xFFE8EAF0), width: active ? 1.8 : 1),
+      boxShadow: active
+          ? [BoxShadow(color: color.withValues(alpha: .12), blurRadius: 9, offset: const Offset(0, 3))]
+          : const [],
+    ),
+    child: Row(children: [
+      CircleAvatar(
+        radius: 16,
+        backgroundColor: color,
+        child: Icon(
+          [Icons.person_rounded, Icons.face_rounded, Icons.star_rounded, Icons.sports_esports_rounded][playerIndex],
+          color: Colors.white,
+          size: 18,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: color)),
+          const SizedBox(height: 2),
+          Text(active ? 'YOUR TURN' : 'TOKENS HOME: $score/4',
+            maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 8, letterSpacing: .35, fontWeight: FontWeight.w800, color: Color(0xFF74798A))),
+        ],
+      )),
+      if (active) Icon(Icons.circle, size: 8, color: color),
+    ]),
+  );
 }
 
 class _Board extends StatelessWidget {
