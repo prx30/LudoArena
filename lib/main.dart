@@ -367,34 +367,14 @@ class _GameScreenState extends State<GameScreen> {
         Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
         const SizedBox(height: 12),
         Row(children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.white, Color(0xFFEDEBFA)],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2DFF4)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10), blurRadius: 14, offset: const Offset(0, 5))],
-            ),
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                transitionBuilder: (child, animation) => ScaleTransition(
-                  scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
-                  child: child,
-                ),
-                child: dice == 0
-                    ? const Icon(Icons.casino_rounded, key: ValueKey('idle-dice'), size: 38, color: Color(0xFF6757D9))
-                    : Text('$dice', key: ValueKey('dice-$dice'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF6757D9))),
-              ),
+          Expanded(
+            child: _DiceControl(
+              value: dice,
+              enabled: !rolled && !computerBusy && humanTurn && !game.isFinished,
+              hint: game.isFinished ? 'GAME OVER' : rolled ? 'TAP A HIGHLIGHTED TOKEN' : computerBusy || !humanTurn ? 'COMPUTER TURN' : 'TAP DICE TO ROLL',
+              onTap: rollDice,
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(child: FilledButton(onPressed: rolled || computerBusy || !humanTurn || game.isFinished ? null : rollDice, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: const Color(0xFF6757D9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))), child: Text(game.isFinished ? 'GAME OVER' : rolled ? 'CHOOSE A TOKEN' : computerBusy || !humanTurn ? 'COMPUTER THINKING…' : 'ROLL DICE', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))),
         ]),
         TextButton(onPressed: _restart, child: const Text('Restart game')),
       ])),
@@ -545,20 +525,16 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
           child: Column(children: [
             Text(message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
             const SizedBox(height: 8),
-            Row(children: [
-              Container(
-                width: 62, height: 62,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 12)]),
-                child: Center(child: Text(dice?.toString() ?? '🎲', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900))),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: FilledButton(
-                onPressed: busy || winner != null || game == null || players[current]['id'] != widget.playerId || dice != null
-                    ? null : () => _send('roll'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-                child: Text(busy ? 'PLEASE WAIT…' : winner != null ? 'MATCH FINISHED' : dice != null ? (legalTokens.isEmpty ? 'PASS TURN' : 'MOVE A TOKEN') : players[current]['id'] == widget.playerId ? 'ROLL SERVER DICE' : 'WAITING FOR ${currentName.toUpperCase()}'),
-              )),
-            ]),
+            _DiceControl(
+              value: dice ?? 0,
+              enabled: !busy && winner == null && game != null &&
+                  players[current]['id'] == widget.playerId && dice == null,
+              hint: winner != null ? 'MATCH FINISHED'
+                  : busy ? 'WAITING FOR SERVER'
+                  : dice != null ? (legalTokens.isEmpty ? 'NO MOVE • PASS TURN' : 'TAP A HIGHLIGHTED TOKEN')
+                  : players[current]['id'] == widget.playerId ? 'TAP DICE TO ROLL' : 'WAITING FOR ${currentName.toUpperCase()}',
+              onTap: () => _send('roll'),
+            ),
             if (dice != null && legalTokens.isEmpty && winner == null && game != null && players[current]['id'] == widget.playerId)
               TextButton(onPressed: busy ? null : () => _send('pass'), child: const Text('PASS TURN')),
           ]),
@@ -566,6 +542,71 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       ])),
     );
   }
+}
+
+class _DiceControl extends StatelessWidget {
+  const _DiceControl({required this.value, required this.enabled, required this.hint, required this.onTap});
+  final int value;
+  final bool enabled;
+  final String hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 76),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: enabled
+                ? const [Color(0xFFFFFDF5), Color(0xFFFFD76A)]
+                : const [Color(0xFFF5F6FA), Color(0xFFDDE3EF)],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: enabled ? const Color(0xFFE8A923) : const Color(0xFFB8C2D3), width: 1.5),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 12, offset: const Offset(0, 5))],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedScale(
+              scale: enabled ? 1.0 : .96,
+              duration: const Duration(milliseconds: 160),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: const [BoxShadow(color: Color(0x332B3450), blurRadius: 7, offset: Offset(0, 3))],
+                ),
+                child: Center(
+                  child: value == 0
+                      ? const Icon(Icons.casino_rounded, size: 37, color: Color(0xFF193B70))
+                      : Text('$value', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF193B70))),
+                ),
+              ),
+            ),
+            const SizedBox(width: 13),
+            Flexible(
+              child: Text(
+                hint,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .65, color: Color(0xFF17345F)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _PlayerPill extends StatelessWidget {
